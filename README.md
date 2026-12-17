@@ -12,6 +12,28 @@ Protokoll, Verschlüsselung und alle Datenformate sind vollständig offengelegt
 (siehe [Dokumentation](#dokumentation)). Wer möchte, kann damit auch eine
 eigene Gegenstelle bauen.
 
+> [!NOTE]
+> **Blackbox für Messdaten**
+>
+> Wie ein Flugschreiber zeichnet der UTX-Logger auch bei Funkausfällen
+> weiter auf. Die Messwerte bleiben im JESFS-Ringspeicher erhalten.
+>
+> - **Kurze Ausfälle** überbrückt der Logger automatisch. Er sendet die
+>   fehlenden Messwerte bei der nächsten erfolgreichen Übertragung mit.
+> - **Nach längeren Ausfällen** kann der Server
+>   [fehlende Abschnitte gezielt nachfordern](docs/Betrieb.md#datei-vom-gerät-holen),
+>   solange sie im Ringspeicher noch nicht überschrieben wurden.
+>
+> Je nach Modell stehen **512 KiB bis 16 MiB** bereit. Bei 2 Byte pro
+> F16-Messwert fassen 512 KiB rechnerisch rund **260.000 Einzelwerte**
+> ohne Verwaltungsdaten. Je mehr Kanäle sich einen Zeitstempel teilen,
+> desto mehr Platz bleibt für Messwerte.
+>
+> Das [binäre UTX-Format](docs/Binaere_Messdaten.md) spart Funkzeit und
+> kann die Datenmenge gegenüber ASCII je nach Messwerten und Kanalformat
+> um den **Faktor 4 bis 6** reduzieren. Escape-Sequenzen halten `0xFF` als
+> Dateiende für JESFS frei. Auf ASCII lässt sich jederzeit zurückschalten.
+
 ## Was der Server tut
 
 | Aufgabe | Wo |
@@ -39,6 +61,7 @@ utx_server/          der Server: diesen Ordner in das Webverzeichnis kopieren
   data/                Geräte, Schlüssel, Sessions, Logs (entsteht im Betrieb)
 deploy/linux/        Vorlagen für Linux: Apache, systemd, Installationsskript
 docs/                Dokumentation
+playground/          Hilfsprogramme und Testdaten, vom Server unabhängig
 startudp.bat         UDP-Listener unter Windows starten
 LICENSE              Komplett unter MIT Lizenz
 ```
@@ -78,6 +101,7 @@ Ausführlich mit allen Einstellungen: [docs/Installation.md](docs/Installation.m
 | [Serverprofil](docs/Serverprofil.md) | Wie dieser Server UTX über HTTP und UDP umsetzt, Grenzen und Fristen |
 | [Payloads des Loggers](docs/Payload.md) | Was ein Gerät sendet (`S`, `F`, `D`) und was der Server antwortet (`t`, `z`, `r`, `g`) |
 | [Binäre Messdaten](docs/Binaere_Messdaten.md) | Format der Messwerte in `data.utd`, Fehlercodes, Referenzvektoren |
+| [UTX-Dateidecoder im Playground](playground/readme.md) | Eine per BLE geladene UTD-Datei im Browser lesen und als TXT oder CSV speichern |
 
 Maschinenlesbare Testdaten: [docs/utx-vectors.json](docs/utx-vectors.json)
 (Verschlüsselung) und [docs/utd-vectors.json](docs/utd-vectors.json)
@@ -96,10 +120,45 @@ Maschinenlesbare Testdaten: [docs/utx-vectors.json](docs/utx-vectors.json)
 - Sicherungen von `data/` enthalten Schlüssel. Nach dem Zurückspielen einer
   Sicherung die Sessions löschen ([Betrieb](docs/Betrieb.md#sicherung-und-wiederherstellung)).
 
+## Nächste Schritte
+
+Ziel ist ein UTX-Server, der im Dauerbetrieb mehrere Tausend Sensoren
+zuverlässig betreuen kann. Der Serverkern übernimmt die Kommunikation mit
+den Geräten und hält die Paketprotokolle für eine begrenzte Zeit vor.
+Wie die Messdaten ausgewertet und dauerhaft gespeichert werden, entscheidet
+die jeweilige Anwendung.
+
+Heute protokolliert der Server die Pakete pro Gerät und Tag in JSONL-Dateien.
+Jeden vollständigen, geprüften Anwendungsblock übergibt er an den
+[User-Webhook](docs/Eigene_Auswertung.md) (`user/sw/user_hook.php`), unabhängig
+davon, ob er über UDP oder HTTP(S) eingetroffen ist. Das mitgelieferte
+Beispiel legt die Daten als lesbare Textdateien ab.
+
+### Geplante Erweiterungen
+
+- **Speicherbedarf begrenzen.** Beim Schreiben neuer Einträge entfernt der
+  Server bereits ältere Paketlogs. Eine regelmäßige Bereinigung soll die
+  eingestellten Aufbewahrungsfristen auch für Geräte durchsetzen, die sich
+  nicht mehr melden. Die Messdateien der Anwendung in `user/data/` bleiben
+  davon getrennt. Für sie legt der Betreiber fest, was er archivieren oder
+  löschen möchte.
+- **Datenbankexport ermöglichen.** Der User-Webhook soll Messwerte und
+  Statusdaten in einem frei wählbaren Format an die gewünschte Datenbank
+  übergeben können. Dokumentierte Beispiele sollen zeigen, wie sich etwa
+  Geräte-ID, Zeitstempel, Kanal, Messwert und Alarmstatus den Feldern einer
+  eigenen Datenbank zuordnen lassen. Der Serverkern bleibt dabei unabhängig
+  von der gewählten Datenbank.
+- **[Playground](playground/readme.md) erweitern.** Hier sammeln wir
+  Testdaten und Werkzeuge, mit denen sich unterschiedliche Datenformate
+  und Inhalte unabhängig vom laufenden Server untersuchen lassen. Den Anfang
+  macht der [UTX-Dateidecoder](playground/utx_file_decode.html). Er liest
+  komprimierte Binärsätze und unkomprimierte Textzeilen auch innerhalb
+  derselben Datei, zeigt den Inhalt im Browser an und exportiert Messwerte
+  als CSV.
+
 ## Lizenz
 
-Server und Dokumentation stehen unter der MIT-Lizenz, Copyright (c) 2026
-JoEmbedded.de. Nutzen, Ändern und Weitergeben sind frei, auch kommerziell.
+Server und Dokumentation stehen unter der MIT-Lizenz, Copyright (c) 2026. Nutzen, Ändern und Weitergeben sind frei, auch kommerziell.
 Einzige Bedingung: Copyright-Vermerk und Lizenztext bleiben in Kopien
 erhalten. Die Software wird ohne Gewährleistung bereitgestellt; die Urheber
 haften nicht für Schäden aus ihrer Nutzung. Verbindlich ist der englische Text

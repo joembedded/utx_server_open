@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UTX-Dateidecoder · Playground</title>
+    <link rel="icon" href="data:,">
+    <style>
+        :root { font: 16px/1.5 system-ui, sans-serif; color: #172f39; background: #f5f8f9;
+            --accent: #006e67; --muted: #526975; --line: #d7e1e4; }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body, h1, h2, p, pre { margin: 0; }
+        header { background: white; border-bottom: 1px solid var(--line); }
+        main, header > div { width: min(1160px, 92%); margin: auto; }
+        header > div, .row, button, .privacy, .legend { display: flex; align-items: center; gap: 10px; }
+        header > div { height: 66px; color: var(--muted); font-size: .92rem; }
+        strong { color: #132d37; font-size: 1.25rem; letter-spacing: .04em;
+            padding-right: 16px; margin-right: 5px; border-right: 1px solid var(--line); }
+        svg { width: 18px; height: 18px; stroke: currentColor; fill: none; flex: none;
+            stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .logo { background: var(--accent); color: white; border-radius: 9px; width: 34px; height: 34px; padding: 4px; }
+        .privacy { margin-left: auto; font-size: .85rem; gap: 6px; }
+        .privacy svg { color: var(--accent); }
+        main { padding: clamp(24px, 4vw, 46px) 0; }
+        h1 { font-size: clamp(1.7rem, 4vw, 2.25rem); letter-spacing: -.035em; line-height: 1.2; }
+        h1 + p { color: var(--muted); margin: 9px 0 24px; }
+        .row { flex-wrap: wrap; }
+        #drop { padding: 26px 28px; gap: 18px; border: 1.5px dashed #7cafa9;
+            background: #f0faf8; border-radius: 14px; }
+        #drop.over { background: #d9f5ef; border-color: var(--accent); }
+        .file-icon { width: 48px; height: 56px; stroke-width: 1.6; color: var(--accent); }
+        .description { flex: 1 1 220px; overflow-wrap: anywhere; }
+        h2 { font-size: 1.1rem; letter-spacing: -.015em; }
+        #details, #count, .legend { font-size: .87rem; color: var(--muted); }
+        button, select { font: 600 .88rem system-ui, sans-serif; border-radius: 8px; padding: 0 14px;
+            background: white; color: #263f49; border: 1px solid #cbd9dc; height: 39px; cursor: pointer; }
+        select { color: var(--accent); padding-left: 9px; }
+        button:hover:enabled, select:hover:enabled { background: #eef4f5; }
+        button:disabled, select:disabled { opacity: .53; cursor: default; }
+        #choose { color: white; background: var(--accent); border-color: var(--accent); }
+        #choose:hover { background: #005850; }
+        #example { color: var(--accent); border-color: transparent; background: transparent; }
+        #example:hover { text-decoration: underline; }
+        :focus-visible { outline: 3px solid #1880c3; outline-offset: 3px; }
+        #notice { color: #884517; margin-top: 12px; }
+        .panel { margin-top: 24px; border: 1px solid var(--line); border-radius: 14px;
+            background: white; overflow: hidden; box-shadow: 0 3px 8px #18384006; }
+        .toolbar { padding: 16px 21px; border-bottom: 1px solid var(--line); gap: 12px; }
+        #count { margin-right: auto; }
+        #empty { min-height: 240px; display: grid; place-content: center; justify-items: center;
+            color: var(--muted); text-align: center; gap: 12px; padding: 20px; }
+        #empty svg { width: 50px; height: 50px; padding: 12px; border-radius: 14px;
+            background: #edf3f5; color: #65828e; }
+        pre { overflow: auto; max-height: 62vh; min-height: 240px; padding: 18px 22px;
+            font: 14px/1.75 Consolas, "Liberation Mono", monospace; tab-size: 4; }
+        .legend { border-top: 1px solid var(--line); padding: 12px 21px; gap: 20px; flex-wrap: wrap; }
+        .legend b { color: var(--accent); font: bold 16px monospace; }
+        @media (max-width: 720px) {
+            #drop, .toolbar, .legend { padding: 16px; gap: 12px; }
+            .file-icon { width: 36px; }
+            #drop .row, .toolbar .row { width: 100%; gap: 6px; }
+            button { padding: 0 9px; gap: 5px; }
+            .privacy { font-size: .75rem; }
+            pre { padding: 14px; }
+        }
+        @media (max-width: 460px) {
+            .privacy span, .toolbar button svg { display: none; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div>
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>
+        <strong>UTX</strong> Playground
+        <div class="privacy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 11.5l2.5 2.5 5-5"/></svg>
+            <span>Lokale Verarbeitung im Browser</span>
+        </div>
+    </div>
+</header>
+<main>
+    <h1>UTX-Dateidecoder</h1>
+    <p>UTD-Dateien als Klartext lesen und Messwerte als CSV exportieren.</p>
+    <section class="row" id="drop" aria-labelledby="filename">
+        <svg class="file-icon" viewBox="0 0 48 56" aria-hidden="true">
+            <path fill="white" d="M10 3h18l12 12v34a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z"/>
+            <path d="M28 3v12h12M13 24h18"/>
+            <rect x="11" y="31" width="35" height="16" rx="3" fill="currentColor"/>
+            <text x="28.5" y="43" text-anchor="middle" fill="white" stroke="none" font-size="11" font-weight="700">UTD</text>
+        </svg>
+        <div class="description" aria-live="polite">
+            <h2 id="filename">UTD-Datei hier ablegen</h2>
+            <p id="details">Die Datei bleibt auf deinem Gerät.</p>
+        </div>
+        <div class="row">
+            <input id="file" type="file" accept=".utd" hidden>
+            <button id="choose">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v11zM3 11h18"/></svg>
+                Datei auswählen
+            </button>
+            <button id="example">Beispiel laden</button>
+        </div>
+    </section>
+    <p id="notice" role="status" hidden></p>
+    <section class="panel" aria-labelledby="heading">
+        <div class="row toolbar">
+            <h2 id="heading"><label for="format">Ausgabe</label></h2>
+            <select id="format" disabled>
+                <option value="txt">Klartext</option>
+                <option value="de">CSV (deutsch)</option>
+                <option value="csv">CSV (international)</option>
+            </select>
+            <span id="count" aria-live="polite"></span>
+            <div class="row">
+                <button id="copy" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>
+                    <span>Kopieren</span>
+                </button>
+                <button id="save" disabled>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+                    <span>TXT speichern</span>
+                </button>
+            </div>
+        </div>
+        <div id="empty">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6 6-6 6m9 1h9"/></svg>
+            <p>Nach der Dateiauswahl erscheinen hier die Messdaten.</p>
+        </div>
+        <pre id="output" tabindex="0" aria-label="Decodierter Dateiinhalt" hidden></pre>
+        <div class="legend">
+            <span><b>Z</b> UTX-Zeit in UTC</span>
+            <span><b>Alarm</b> 1 = aktiv, 0 = inaktiv</span>
+            <span id="hint"></span>
+        </div>
+    </section>
+</main>
+<script type="module">
+    import { decodeUtd } from "./utx_decode.js";
+
+    const byId = id => document.getElementById(id);
+    const file = byId("file");
+    const drop = byId("drop");
+    const output = byId("output");
+    const copy = byId("copy");
+    const save = byId("save");
+    const format = byId("format");
+    let decoded;
+    format.value = "txt";
+    let request = 0;
+
+    function notice(message) {
+        byId("notice").textContent = message;
+        byId("notice").hidden = !message;
+    }
+
+    function render() {
+        const csv = format.value !== "txt";
+        const german = format.value === "de";
+        const text = !decoded ? "" : csv ? decoded.csv({ german }) : decoded.text;
+        output.textContent = text;
+        output.scrollTo(0, 0);
+        output.hidden = copy.disabled = save.disabled = !text;
+        byId("empty").hidden = Boolean(text);
+        format.disabled = !decoded?.measurementCount;
+        save.querySelector("span").textContent = csv ? "CSV speichern" : "TXT speichern";
+        const count = csv ? decoded.measurementCount : 1 + (text.match(/\n/g) || []).length;
+        const unit = csv ? (count === 1 ? "Messung" : "Messungen") : (count === 1 ? "Zeile" : "Zeilen");
+        byId("count").textContent = text ? count.toLocaleString("de-DE") + " " + unit : "";
+        byId("hint").textContent = csv
+            ? "Nur Messungen · " + (german ? "Semikolon und Dezimalkomma" : "Komma und Dezimalpunkt")
+            : "− ohne Zeitstempel · ? Decodierhinweis";
+        notice("");
+        if (decoded && !text) notice("Die Datei enthält keine ausgabefähigen Daten.");
+        else if (decoded && /^\? Byte /m.test(decoded.text)) {
+            notice("Fehlerhafte Sätze sind im Klartext mit ? markiert und fehlen im CSV-Export.");
+        }
+    }
+    format.onchange = render;
+    render();
+
+    async function load(name, read) {
+        const current = ++request;
+        decoded = null;
+        format.value = "txt";
+        render();
+        byId("filename").textContent = name;
+        byId("details").textContent = "Datei wird gelesen …";
+        try {
+            const buffer = await read();
+            if (current !== request) return;
+            decoded = decodeUtd(buffer);
+            render();
+            byId("details").textContent = buffer.byteLength.toLocaleString("de-DE") + " Byte";
+        } catch {
+            if (current !== request) return;
+            byId("details").textContent = "Datei konnte nicht gelesen werden.";
+            notice("Bitte die Datei prüfen und erneut auswählen.");
+        }
+    }
+
+    function openFile(selected) {
+        if (selected) load(selected.name, () => selected.arrayBuffer());
+    }
+    byId("choose").onclick = () => file.click();
+    file.onchange = () => {
+        openFile(file.files[0]);
+        file.value = "";
+    };
+    drop.ondragover = event => {
+        event.preventDefault();
+        drop.classList.add("over");
+    };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = event => {
+        event.preventDefault();
+        drop.classList.remove("over");
+        openFile(event.dataTransfer.files[0]);
+    };
+    byId("example").onclick = () => load("data_test001.utd", async () => {
+        const response = await fetch("./testdata/data_test001.utd");
+        if (!response.ok) throw new Error(response.statusText);
+        return response.arrayBuffer();
+    });
+    copy.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(output.textContent);
+            const label = copy.querySelector("span");
+            label.textContent = "Kopiert";
+            setTimeout(() => label.textContent = "Kopieren", 1600);
+        } catch {
+            notice("Zwischenablage nicht verfügbar. Den Klartext markieren und manuell kopieren.");
+        }
+    };
+    save.onclick = () => {
+        const link = document.createElement("a");
+        const csv = format.value !== "txt";
+        const blob = new Blob([output.textContent], { type: csv ? "text/csv;charset=utf-8" : "text/plain;charset=utf-8" });
+        link.href = URL.createObjectURL(blob);
+        link.download = byId("filename").textContent.replace(/\.utd$/i, "") + (csv ? ".csv" : ".txt");
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+</script>
+</body>
+</html>

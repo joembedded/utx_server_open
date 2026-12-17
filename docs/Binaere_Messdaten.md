@@ -12,6 +12,14 @@ im Klartext ([Betrieb](Betrieb.md#messdateien)); wer selbst decodieren will,
 findet hier alles Nötige. Das Textformat steht in
 [Payload.md](Payload.md#dateiinhalt-von-datautd).
 
+Eine vollständige, etwa per BLE heruntergeladene `.utd`-Datei lässt sich mit
+dem [UTX-Dateidecoder im Playground](../playground/readme.md) lokal im Browser
+lesen. Er zeigt Text- und Binärsätze gemeinsam an und formatiert die
+UTX-Zeit nach ISO 8601, etwa `2026-12-17T16:58:13Z` (UTC). Der Klartext
+zeigt den Alarmstatus als `Alarm=1` oder `Alarm=0`. Im CSV-Export hat
+der Status eine eigene Spalte. Die folgenden Formatangaben und
+Referenzvektoren beschreiben weiterhin das Loggerformat.
+
 ## 1. Überblick
 
 Der Logger schreibt je Messung (Action) einen Datensatz an `data.utd` an. Im
