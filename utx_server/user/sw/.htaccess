@@ -1,0 +1,3 @@
+<FilesMatch "^(?!user_hook\.php$)">
+    Require all denied
+</FilesMatch>

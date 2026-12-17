@@ -1,0 +1,21 @@
+[Unit]
+Description=UTX 1.0.2 UDP listener
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/html/iot
+ExecStart=/usr/bin/php /var/www/html/iot/sw/udp_server.php
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/html/iot/data
+
+[Install]
+WantedBy=multi-user.target

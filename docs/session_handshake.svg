@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="850" viewBox="0 0 1200 850" role="img" aria-labelledby="title desc">
+  <title id="title">UTX: Gerätestart und Transportwechsel innerhalb einer Session</title>
+  <desc id="desc">SRequest und SReply enthalten bei UDP und TCP jeweils MAC und Public Key und sind 44 Byte lang. Das Gerät wählt den Transport je Zyklus; der Server antwortet ausschließlich auf diesem Transport. Schlüssel und Richtungscounter bleiben erhalten.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#183040"/></marker></defs>
+  <style>text{font-family:Arial,sans-serif;fill:#183040;text-anchor:middle} .label{font-size:19px}.note{font-size:18px}.line{stroke:#183040;stroke-width:2;marker-end:url(#arrow)}.reply{stroke-dasharray:8 5}.box{fill:#e2f2ef;stroke:#16878c;rx:8}</style>
+  <rect width="1200" height="850" fill="#f0f4f5"/>
+  <text x="600" y="44" font-size="27" font-weight="bold">UTX · Eine Session, UDP oder TCP je Übertragungszyklus</text>
+  <rect x="70" y="75" width="320" height="58" class="box"/><text x="230" y="111" font-size="22">IoT-Gerät / Tester</text>
+  <rect x="810" y="75" width="320" height="58" class="box"/><text x="970" y="111" font-size="22">PHP-Server</text>
+  <path d="M230 133 V780 M970 133 V780" stroke="#526970" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="600" y="168" class="label">TCP · SRequest · Counter 0 · MAC + Public Key · 44 Byte</text>
+  <path d="M230 183 H970" class="line"/>
+  <text x="600" y="220" class="label">TCP · SReply · Counter 0 · MAC + Public Key · 44 Byte</text>
+  <path d="M970 235 H230" class="line reply"/>
+  <rect x="140" y="258" width="920" height="68" class="box"/>
+  <text x="600" y="284" class="note">X25519 + PSK → gemeinsamer AES-Schlüssel · READY · TX/RX jeweils 0</text>
+  <text x="600" y="309" class="note">Erstes gültiges Geräte-Datenpaket innerhalb von 60 Sekunden</text>
+  <text x="600" y="363" class="label">UDP · Data2Server-1 · MAC + verschlüsselte Payload A + Tag · 29 Byte</text>
+  <path d="M230 378 H970" class="line"/>
+  <text x="600" y="413" class="note">Gültiger GCM-Tag aktiviert die Session; Antwort an aktuellen UDP-Absender</text>
+  <text x="600" y="450" class="label">UDP · Server2Data-1 · MAC + verschlüsselte Payload a + Tag · 29 Byte</text>
+  <path d="M970 465 H230" class="line reply"/>
+  <rect x="140" y="488" width="920" height="46" class="box"/>
+  <text x="600" y="517" class="note">Transportwechsel erhält Schlüssel und beide Counter · Kein neuer Handshake</text>
+  <text x="600" y="575" class="label">TCP · Data2Server-2 · MAC + verschlüsselte Payload @Test + Tag</text>
+  <path d="M230 590 H970" class="line"/>
+  <text x="600" y="621" class="note">Keine Antwort angefordert; Servercounter bleibt 1</text>
+  <text x="600" y="662" class="label">TCP · Data2Server-3 · MAC + verschlüsselte Payload BHallo + Tag</text>
+  <path d="M230 677 H970" class="line"/>
+  <text x="600" y="720" class="label">TCP · Server2Data-2 · MAC + verschlüsselte Payload bHallo + Tag</text>
+  <path d="M970 735 H230" class="line reply"/>
+  <text x="600" y="803" class="note">Der Server antwortet nur auf Anfragen und immer im Transport der jeweiligen Anfrage.</text>
+  <text x="600" y="830" font-size="15">TCP bedeutet hier HTTP(S) mit äußerem Längenrahmen. BLE: nur SRequest mit MAC; SReply dort 36 Byte.</text>
+</svg>

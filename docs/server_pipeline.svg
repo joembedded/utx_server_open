@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1000"
+     viewBox="0 0 1200 1000" role="img" aria-labelledby="title desc">
+  <title id="title">UTX-Server: gemeinsamer Verarbeitungspfad für HTTP und UDP</title>
+  <desc id="desc">HTTP und UDP führen in denselben Server. Nach Gerätesperre und
+    Sessionprüfung werden Daten authentifiziert und zusammengesetzt. userhandle
+    führt lokale Tests aus und übergibt andere Anfragen dem User-Webhook. Counterreservierung, Verschlüsselung und
+    Logs bleiben im gemeinsamen Serverpfad.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10z" fill="#36546b"/>
+    </marker>
+  </defs>
+  <style>
+    text {font-family:Arial,sans-serif;fill:#183040;text-anchor:middle}
+    .title {font-size:28px;font-weight:bold}
+    .head {font-size:22px;font-weight:bold}
+    .body {font-size:19px}
+    .small {font-size:17px}
+    .box {fill:white;stroke:#b7cad4;stroke-width:2;rx:12}
+    .core {fill:#e2f2ef;stroke:#16878c;stroke-width:2;rx:12}
+    .custom {fill:#fff0d3;stroke:#be8625;stroke-width:2;rx:12}
+    .line {fill:none;stroke:#36546b;stroke-width:2;marker-end:url(#arrow)}
+  </style>
+  <rect width="1200" height="1000" fill="#f0f4f5"/>
+  <text x="600" y="48" class="title">Ein Serverkern · zwei Transporte · eigene Nutzdatenlogik</text>
+  <text x="600" y="84" class="body">Das Gerät beginnt jede Kommunikation; der Server antwortet nur.</text>
+
+  <rect x="70" y="120" width="500" height="110" class="box"/>
+  <text x="320" y="158" class="head">HTTP(S) / TCP · utx.php</text>
+  <text x="320" y="189" class="body">POST mit BE32(Länge) + UTX-Paket</text>
+  <text x="320" y="215" class="small">Ein Request pro Aufruf · Apache/PHP</text>
+  <rect x="630" y="120" width="500" height="110" class="box"/>
+  <text x="880" y="158" class="head">UDP · sw/udp_server.php</text>
+  <text x="880" y="189" class="body">Ein Datagramm = ein UTX-Paket</text>
+  <text x="880" y="215" class="small">Dauerhafter PHP-CLI-Listener</text>
+  <path d="M320 230 V265 H400 V300" class="line"/>
+  <path d="M880 230 V265 H400" fill="none" stroke="#36546b" stroke-width="2"/>
+
+  <rect x="70" y="300" width="660" height="100" class="core"/>
+  <text x="400" y="337" class="head">Server::handle() · Session auswählen</text>
+  <text x="400" y="368" class="body">MAC → Gerätesperre → Hello oder Datenpaket</text>
+  <text x="400" y="390" class="small">Abgelaufene Session: expired, keine Antwort</text>
+  <path d="M400 400 V445" class="line"/>
+  <text x="505" y="430" class="small">nur Datenpakete</text>
+
+  <rect x="790" y="300" width="340" height="265" class="box"/>
+  <text x="960" y="340" class="head">Store · Dateisystem</text>
+  <text x="960" y="380" class="body">Provisionierter MAC / PSK</text>
+  <text x="960" y="415" class="body">Session, Schlüssel, Counter</text>
+  <text x="960" y="450" class="body">Fragment-Zwischenstand</text>
+  <text x="960" y="485" class="body">JSONL-Paket- und Ablauf-Logs</text>
+  <text x="960" y="530" class="small">Gemeinsam für HTTP und UDP</text>
+  <path d="M730 350 H790" class="line"/>
+
+  <rect x="70" y="445" width="660" height="100" class="core"/>
+  <text x="400" y="483" class="head">Protocol::receive()</text>
+  <text x="400" y="515" class="body">Richtung / Counter → GCM-Tag → Fragmentzusammenbau</text>
+  <path d="M400 545 V585" class="line"/>
+  <text x="780" y="600" class="small">Nur vollständiger, authentifizierter Klartext</text>
+
+  <rect x="70" y="610" width="660" height="115" class="custom"/>
+  <text x="400" y="650" class="head">userhandle.php · Tests und User-Webhook</text>
+  <text x="400" y="684" class="body">Lokale Tests · @ · A/a · B/b · C/c · X/x</text>
+  <text x="400" y="709" class="small">user_hook.php empfängt den Block und liefert ein Kommando oder null</text>
+  <path d="M400 585 V610" class="line"/>
+  <path d="M400 725 V790" class="line"/>
+
+  <rect x="70" y="790" width="660" height="115" class="core"/>
+  <text x="400" y="828" class="head">Gemeinsamer Antwortpfad</text>
+  <text x="400" y="860" class="body">Teilen → Counter speichern → GCM → TX-Log</text>
+  <text x="400" y="887" class="small">Serverauftrag, Hook-Kommando oder Zeitantwort über den Anfrage-Transport</text>
+  <path d="M730 845 H960 V565" class="line"/>
+  <path d="M400 905 V940" class="line"/>
+  <text x="600" y="973" class="body">HTTP-Response oder UDP an den aktuellen Absender · kein selbstständiger Versand</text>
+</svg>

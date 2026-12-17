@@ -1,0 +1,6 @@
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^sw/user_hook\.php$ - [END]
+    RewriteRule ^(?:data|sw)(?:/|$) - [F,END,NC]
+</IfModule>
