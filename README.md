@@ -12,6 +12,18 @@ Protokoll, Verschlüsselung und alle Datenformate sind vollständig offengelegt
 (siehe [Dokumentation](#dokumentation)). Wer möchte, kann damit auch eine
 eigene Gegenstelle bauen.
 
+> [!IMPORTANT]
+> **🚀 TL;DR · Vom ersten Sensor zum großen IoT-Netz**
+>
+> - **Leicht zu verstehen.** Der Serverkern umfasst rund 76 KiB PHP-Code.
+>   Für den Start reichen PHP und Apache, ganz ohne Datenbank oder Composer.
+> - **Einfach zu erweitern.** UTX übernimmt die verschlüsselte Kommunikation.
+>   Die eigene Anwendung lässt sich über den [Webhook](docs/Eigene_Auswertung.md)
+>   anbinden und unabhängig vom Serverkern weiterentwickeln.
+> - **Portierbar.** Für Netze mit hohem Datenaufkommen lässt sich der Kern
+>   als Microservice in Go umsetzen. Der PHP-Code, das [offene Protokoll](docs/UTX_crypto.md)
+>   und die [Testvektoren](docs/utx-vectors.json) liefern dafür die Referenz.
+
 > [!NOTE]
 > **Blackbox für Messdaten**
 >
@@ -94,6 +106,7 @@ Ausführlich mit allen Einstellungen: [docs/Installation.md](docs/Installation.m
 | Dokument | Inhalt |
 |---|---|
 | [Installation](docs/Installation.md) | Windows/XAMPP, Linux, Konfiguration, Geräte anlegen, Aktualisieren |
+| [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md) | Externe Bewertung der Vertrauensgrenzen, Schutzmechanismen und Aufgaben des Serverbetriebs |
 | [Betrieb](docs/Betrieb.md) | Seiten des Servers, Messdateien, Aufträge und Dateien an Geräte, Logs, Wartung |
 | [Eigene Auswertung](docs/Eigene_Auswertung.md) | User-Webhook: Daten weiterverarbeiten, Kommandos zurückgeben |
 | [Datenablage](docs/Datenablage.md) | Jede Datei, die der Server schreibt, mit ihren Feldern |
@@ -108,6 +121,18 @@ Maschinenlesbare Testdaten: [docs/utx-vectors.json](docs/utx-vectors.json)
 (Messdaten).
 
 ## Sicherheit in Kürze
+
+> [!IMPORTANT]
+> **Wo endet der Schutz durch UTX?** Die [externe Prüfung der Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md)
+> beschreibt, wie UTX Messdaten und Steuerbefehle zwischen Mikrocontroller
+> und Server schützt. Auf dem Server liegen die entschlüsselten Daten im
+> Klartext vor. Vor der Inbetriebnahme sollten Betreiber daher die
+> [Schutzmaßnahmen für den Serverbetrieb](docs/Sicherheitsarchitektur.md#aufgaben-des-serverbetriebs)
+> prüfen.
+>
+> Die Bewertung umfasst die Protokollspezifikation, das Serverprofil und
+> eine statische Prüfung des Servercodes (Stand `7bed6f9`). Die Gerätehardware
+> und die konkrete Serverinstallation waren nicht Gegenstand der Prüfung.
 
 - Jedes Gerät hat einen **eigenen, zufälligen PSK** (16 Byte). Er steht auf
   dem Server in `data/` und wird nie übertragen.
