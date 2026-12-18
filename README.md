@@ -17,17 +17,17 @@ eigene Gegenstelle bauen.
 >
 > - **Leicht zu verstehen.** Der Serverkern umfasst rund 76 KiB PHP-Code.
 >   Für den Start reichen PHP und Apache, ganz ohne Datenbank oder Composer.
-> - **Einfach zu erweitern.** UTX übernimmt die verschlüsselte Kommunikation.
+> - **Einfach zu erweitern.** UTX übernimmt die **verschlüsselte Kommunikation**.
 >   Die eigene Anwendung lässt sich über den [Webhook](docs/Eigene_Auswertung.md)
 >   anbinden und unabhängig vom Serverkern weiterentwickeln.
-> - **Portierbar.** Für Netze mit hohem Datenaufkommen lässt sich der Kern
+> - **Portierbar.** Für Netze mit hohem Datenaufkommen und einer grossen ANzahl Sensoren lässt sich der Kern
 >   als Microservice in Go umsetzen. Der PHP-Code, das [offene Protokoll](docs/UTX_crypto.md)
 >   und die [Testvektoren](docs/utx-vectors.json) liefern dafür die Referenz.
 
 > [!NOTE]
 > **Blackbox für Messdaten**
 >
-> Wie ein Flugschreiber zeichnet der UTX-Logger auch bei Funkausfällen
+> Wie ein Flugschreiber zeichnen die UTX-Logger auch bei Funkausfällen
 > weiter auf. Die Messwerte bleiben im JESFS-Ringspeicher erhalten.
 >
 > - **Kurze Ausfälle** überbrückt der Logger automatisch. Er sendet die
