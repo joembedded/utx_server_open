@@ -1,37 +1,109 @@
 # UTX-Server
 
-**Messwerte empfangen, vor Ort auslesen und Geräte aus der Ferne steuern.**
+**UTX** steht für **U**DP, **T**CP und e**X**change. Mit diesem freien,
+quelloffenen Protokoll können Deine IoT-Sensoren jahrelang mit einer Batterie
+messen und ihre Daten verschlüsselt und gegen Manipulation geschützt in die
+Cloud übertragen.
 
-Ein Logger wacht auf, sendet seine neuesten Messungen und nimmt auf dem Rückweg
-einen Auftrag mit. Danach kann er wieder schlafen. Der UTX-Server übernimmt die
-verschlüsselte Kommunikation. Im **User-Teil** entscheiden Sie, was aus den
-Messwerten wird und wie das Gerät reagieren soll.
+**[Schnellstart](#schnellstart)** · [Auswertung](#der-user-teil) ·
+[Aufträge](#aufträge-an-das-gerät) · [SCADA](#vom-messwert-zur-fernsteuerung) ·
+[Hardware & BLE](#referenzhardware-und-ble) ·
+[Paketformat](#ein-paket-in-zahlen) · [Sicherheit](#sicherheit-vom-gerät-bis-zum-kern) ·
+[Dokumentation](#dokumentation)
 
-![Vom IoT-Logger über den UTX-Kern zum User-Webhook und mit der Antwort zurück](assets/utx-system.svg)
+![Der IoT-Logger sendet Messwerte über den UTX-Kern an den Webhook und erhält die Uhrzeit oder einen Auftrag zurück.](assets/utx-system.svg)
 
-**Server 1.0.2** · **UTX 1.0.0** · PHP ab 8.1 · UDP und HTTP(S) · MIT-Lizenz
+**UDP und HTTP(S)** für die Cloud · **BLE** vor Ort · [MIT-Lizenz](LICENSE)
 
-[Schnellstart](#schnellstart) · [Eigene Auswertung](#der-user-teil) · [Aufträge](#aufträge-an-das-gerät) · [SCADA](#vom-messwert-zur-fernsteuerung) · [Hardware & BLE](#referenzhardware-und-ble) · [Paketformat](#ein-paket-in-zahlen) · [Sicherheit](#sicherheit-vom-gerät-bis-zum-kern) · [Referenzen](#dokumentation)
+Stell Dir einen Pegelsensor an einem abgelegenen Bach vor. Alle paar Minuten
+misst er den Wasserstand. Mehrmals täglich weckt er kurz sein LTE-Modem auf
+und sendet die neuen Werte. Dazwischen bleibt das Modem im Netz eingebucht
+und verbraucht im Schlaf fast keine Energie. Für eine einzelne Messung reichen
+oft wenige Byte an Nutzdaten.
+
+**Der Austausch ist bidirektional.** Steigt der Pegel, kannst Du in der Cloud
+ein kürzeres Messintervall vorgeben. Der Sensor erhält den Auftrag mit der
+Antwort auf seine nächste Meldung. Danach schläft er wieder. Gehen unterwegs
+Messwerte verloren, kannst Du die fehlenden Daten gezielt nachfordern.
+
+## Sicherheit bei höchster Effizienz
+
+**X25519, HKDF-SHA-256 und AES-128-GCM** sind kryptografische Bausteine,
+die auch bei DTLS 1.3 zum Einsatz kommen. UTX nutzt sie für die Kommunikation
+über UDP, HTTP(S) und Bluetooth Low Energy (BLE).
+
+Jedes Gerät hat einen individuellen Schlüssel. Authentifizierte Verschlüsselung,
+Replay-Schutz und Perfect Forward Secrecy gehören fest zum Protokoll.
+
+- **Schlüsselaustausch mit dem Server** – zwei Pakete zu je **44 Byte**
+- **Zusatz pro verschlüsseltem Datenpaket** – **28 Byte** bei UDP und **20 Byte** bei BLE
+
+[Aufbau eines Datenpakets](#ein-paket-in-zahlen) ·
+[Schlüsselaustausch und Verschlüsselung](#sicherheit-vom-gerät-bis-zum-kern)
+
+## Kurze Funkkontakte, lange Batterielaufzeit
+
+UTX beruht auf der Idee, das Dateisystem [JESFS](https://github.com/joembedded/JesFs)
+des Sensors **schrittweise zu spiegeln**. Der Logger hängt neue Messungen an
+`data.utd` an und sendet nur die neuen Dateibereiche. Anhand von Dateiname und
+Byteposition kannst Du die Abschnitte in Deiner Anwendung zusammensetzen und
+Lücken gezielt nachfordern. Auf dem Rückweg kannst Du Einstellungen oder
+Firmware aufs Gerät übertragen.
+
+### Wie lange hält die Batterie?
+
+Bleibt ein Sensor ständig im
+[WLAN angemeldet](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/low-power-mode/low-power-mode-wifi.html),
+kann schon der Stromverbrauch zwischen den Sendungen die Laufzeit auf wenige
+Tage begrenzen. Mit **LTE-M oder NB-IoT** und langen Schlafphasen im
+[Power Saving Mode](https://www.telit.com/resources/whitepapers/designing-cellular-iot-devices-for-battery-life/)
+sind auch bei mehreren kurzen Übertragungen pro Tag viele Jahre möglich.
+
+| Funkverbindung | Mittlerer Strom | Laufzeit bei 2.500 mAh |
+| --- | ---: | ---: |
+| WLAN | 20 mA | **rund 5 Tage** |
+| UTX über LTE/4G | < 50 µA | **rund 6 Jahre** |
+
+> [!NOTE]
+> Die Rechenbeispiele gelten für das gesamte Gerät einschließlich Messungen
+> und Funk. Die tatsächliche Laufzeit hängt vor allem von der Netzabdeckung,
+> der Sendehäufigkeit und dem Ruhestrom ab.
+
+Auch WLAN kann im Schlaf Strom sparen. Bei langen Schlafphasen bietet
+LTE/4G für IoT besonders niedrigen Stromverbrauch und eine breite Netzabdeckung.
+Selbst über Satellit (LTE-NTN) sind mehrjährige Laufzeiten möglich.
 
 ## Schnellstart
 
-**Ohne Hardware ausprobieren.** Öffnen Sie den [Dateidecoder](playground/utx_file_decode.html)
-über einen lokalen Webserver und wählen Sie **Beispiel laden**. Die
-[Anleitung](playground/readme.md) erklärt die Ausgabe. Wechseln Sie zwischen
-Klartext und CSV. Die beiden Messungen stammen aus einer Textzeile und einem
-Binärsatz. Der Browser wertet beide lokal aus.
+### Ohne Hardware im Playground testen
 
-**Mit eigenem Logger starten.** Sie brauchen Apache 2.4 mit `mod_rewrite`,
-PHP mit `sodium`, `openssl`, `curl` und `mbstring` sowie ein lokales Dateisystem
-mit Dateisperren. Der Server kommt ohne Datenbank, Composer und Node.js aus.
+1. Öffne den [Dateidecoder](playground/utx_file_decode.html) über einen lokalen Webserver.
+2. Wähle **Beispiel laden**.
+3. Wechsle unter **Ausgabe** zwischen **Klartext**, **CSV (deutsch)** und **CSV (international)**.
 
-1. Kopieren Sie nur [`utx_server/`](utx_server/) ins Webverzeichnis.
-   Geben Sie PHP Schreibrechte für `data/` und `user/data/`. Prüfen Sie vor der
-   Freigabe den [Zugriffsschutz](docs/Installation.md#6-prüfen) der internen Ordner.
-2. Kopieren Sie [`sw/local.example.php`](utx_server/sw/local.example.php) nach
-   `sw/local.php` und passen Sie `user_hook_url` an den Installationspfad an.
-3. Setzen Sie das Admin-Passwort mit mindestens zwölf Zeichen. Die Eingabedatei
-   liegt außerhalb des Webverzeichnisses. Entfernen Sie sie anschließend.
+Die beiden Messungen stammen aus einer Textzeile und einem Binärsatz.
+Dein Browser wertet beide lokal aus. Die [Playground-Anleitung](playground/readme.md)
+erklärt die Ausgabe.
+
+### Mit Deinem Logger starten
+
+**[Voraussetzungen](docs/Installation.md#1-voraussetzungen)**
+
+- Apache 2.4 mit `mod_rewrite`
+- PHP mit `sodium`, `openssl`, `curl` und `mbstring`
+- ein lokales Dateisystem mit Dateisperren
+
+Der Server kommt ohne Datenbank, Composer und Node.js aus.
+
+**Einrichtung**
+
+1. **Server kopieren.** Kopiere nur [`utx_server/`](utx_server/) ins Webverzeichnis.
+   Gib PHP Schreibrechte für `data/` und `user/data/`. Prüfe vor der Freigabe den
+   [Zugriffsschutz](docs/Installation.md#6-prüfen) der internen Ordner.
+2. **Webhook konfigurieren.** Kopiere [`sw/local.example.php`](utx_server/sw/local.example.php)
+   nach `sw/local.php` und passe `user_hook_url` an den Installationspfad an.
+3. **Admin-Passwort setzen.** Verwende mindestens zwölf Zeichen. Lege die
+   Eingabedatei außerhalb des Webverzeichnisses ab und lösche sie danach.
 
    ```sh
    cd utx_server
@@ -39,44 +111,63 @@ mit Dateisperren. Der Server kommt ohne Datenbank, Composer und Node.js aus.
      < "$HOME/password.txt"
    ```
 
-4. Öffnen Sie **Geräte & Logs** über HTTPS. Legen Sie das Gerät mit seiner
-   ID (16 Hexziffern) und seinem individuellen Zufallsschlüssel (32 Hexziffern) an.
-5. Wählen Sie am Gerät den Transport. Nach dem ersten erfolgreichen Transfer
-   sehen Sie die Sitzung unter **Geräte & Logs** und die Werte unter **Messdateien**.
+4. **Gerät anlegen.** Öffne **Geräte & Logs** über HTTPS. Gib die Geräte-ID
+   (16 Hexziffern) und den individuellen Zufallsschlüssel (32 Hexziffern) ein.
+5. **Transport wählen.** Stelle am Gerät einen der folgenden Übertragungswege ein.
 
-| Transport | So erreichen die Geräte den Kern |
-|---|---|
-| **HTTP(S)** | Ein `POST` an `utx.php` genügt. Apache und PHP übernehmen den Empfang, auch ohne eigenen Hintergrunddienst. |
-| **UDP** | Starten Sie den gemeinsamen Listener auf Port `1646` als [Linux-Dienst](deploy/linux/udpserver.service) oder unter Windows mit [`startudp.bat`](startudp.bat). |
-| **Beides** | Führen Sie beide Wege auf dieselbe Installation. Das Gerät kann zwischen Transfers wechseln und seine Sitzung weiterverwenden. |
+### UDP oder HTTP(S) wählen
 
-Bei kleinen, seltenen Sendungen kann der Aufbau einer neuen TCP- und eventuell
-TLS-Verbindung mehr Funkzeit und Energie kosten als ein UDP-Austausch. Wie viel,
-hängt von Modem, Netz und Verbindungsdauer ab.
+| Transport | Einrichtung |
+| --- | --- |
+| **HTTP(S)** | Ein `POST` an `utx.php` genügt. Apache und PHP übernehmen den Empfang ohne eigenen Hintergrunddienst. |
+| **UDP** | Starte den gemeinsamen Listener auf Port `1646` als [Linux-Dienst](deploy/linux/udpserver.service) oder unter Windows mit [`startudp.bat`](startudp.bat). |
+| **Beides** | Nutze dieselbe Installation. Das Gerät kann zwischen Transfers den Transport wechseln und seine Sitzung weiterverwenden. |
 
-[Installation unter Windows und Linux](docs/Installation.md) · [Ersten Transfer prüfen](docs/Installation.md#6-prüfen)
+Bei kleinen, seltenen Sendungen kann der Aufbau einer neuen TCP-Verbindung
+und gegebenenfalls einer TLS-Verbindung mehr Funkzeit und Energie kosten als
+ein UDP-Austausch. Der Unterschied hängt von Modem, Netz und Verbindungsdauer ab.
+
+> [!TIP]
+> Nach dem ersten erfolgreichen Transfer findest Du die Sitzung unter
+> **Geräte & Logs** und die Werte unter **Messdateien**.
+
+[Installation unter Windows und Linux](docs/Installation.md) ·
+[Ersten Transfer prüfen](docs/Installation.md#6-prüfen)
 
 ## Der User-Teil
 
-**Ein Blick in die Messdateien genügt für den Einstieg.** Wählen Sie ein Gerät
-und öffnen Sie eine Datei mit `RX` im Namen. Im Kopf stehen Empfangszeit,
-Sitzung und Ereignis. Die zweite Messung aus dem Playground erscheint dort in dieser Form.
+Im **User-Teil** entscheidest Du, wie Deine Anwendung die Messwerte auswertet
+und welche Aufträge der Logger erhält.
+
+### Messdateien lesen
+
+Öffne **Messdateien**, wähle Dein Gerät und eine Datei mit `RX` im Namen.
+Im Kopf stehen Empfangszeit, Sitzung und Ereignis. So sieht die zweite Messung
+aus dem Playground aus.
 
 ```text
 !1704067200 0:20.5 1:-1.25 2:1000
 ```
 
-`1704067200` ist der Messzeitpunkt, der 1. Januar 2024 um 00:00 UTC.
-Im Playground messen Kanal 0 und 1 **20,5 °C** und **−1,25 °C**.
-Kanal 2 meldet einen Luftdruck von **1000 hPa**.
+| Eintrag | Bedeutung | Wert |
+| --- | --- | --- |
+| `!1704067200` | Messzeitpunkt | 1. Januar 2024, 00:00 UTC |
+| `0:20.5` | Temperatur auf Kanal 0 | 20,5 °C |
+| `1:-1.25` | Temperatur auf Kanal 1 | −1,25 °C |
+| `2:1000` | Luftdruck auf Kanal 2 | 1000 hPa |
+
 Die Einheiten stehen in der Zeile `!U Time …`. Ein Stern direkt nach dem `!`
 kennzeichnet einen Alarm. Die zugehörige **TX-Datei** zeigt die Antwort des Servers.
 
-| Ihre Frage | Wo Sie nachsehen |
-|---|---|
-| Welche Werte hat das Gerät gemessen? | **Messdateien** → RX und TX in `user/data/<mac>/` |
-| Warum fehlen Werte? | **Geräte & Logs** → [Paketlog](docs/Betrieb.md#logs-lesen) in `data/var/…/dyn/`. Sitzung und Ereignis verbinden beide Ansichten. |
-| Welcher Auftrag wartet auf das Gerät? | **Geräte & Logs** → **Auftrag an das Gerät** → `servercmd.json` |
+### Messwerte, Logs und offene Aufträge finden
+
+- **Messwerte und Antworten** findest Du unter **Messdateien**. Die RX- und
+  TX-Dateien liegen in `user/data/<mac>/`.
+- **Fehlende Werte** kannst Du unter **Geräte & Logs** im
+  [Paketlog](docs/Betrieb.md#logs-lesen) in `data/var/…/dyn/` nachverfolgen.
+  Sitzung und Ereignis verbinden beide Ansichten.
+- **Offene Aufträge** siehst Du unter **Geräte & Logs** → **Auftrag an das Gerät**.
+  Der Server speichert den Auftrag in `servercmd.json`.
 
 ### Eigene Logik einbauen
 
@@ -93,7 +184,7 @@ Im Verzeichnis [`user/sw/`](utx_server/user/sw/) arbeiten drei Dateien zusammen.
    Dateiblöcke. [`UtdDecode.php`](utx_server/user/sw/UtdDecode.php) übersetzt
    binäre Messsätze. Der Hook speichert die lesbare RX-Datei.
 3. **`userCommand()`** erhält die Geräte-ID und den vollständigen Block als Bytes.
-   Hier können Sie Messungen speichern, Alarme bewerten oder ein Kommando zurückgeben.
+   Hier kannst Du Messungen speichern, Alarme bewerten oder ein Kommando zurückgeben.
 
 ```php
 function userCommand(
@@ -106,18 +197,21 @@ function userCommand(
 ```
 
 Mit `null` antwortet der Kern normalerweise mit der Uhrzeit. Ein zurückgegebener
-Text wie `'sys bat'` wird zum Kommando. Geben Sie ihn nur bei Bedarf
+Text wie `'sys bat'` wird zum Kommando. Gib ihn nur bei Bedarf
 zurück, sonst führt ihn der Logger bei jedem Transfer erneut aus.
-Ein gespeicherter Geräteauftrag hat Vorrang. Der Kern verwirft dann den Text aus dem Hook. Die ausgehende Antwort
-geht nochmals zur Ablage an den Hook, ohne `userCommand()` erneut aufzurufen.
+
+**Ein gespeicherter Geräteauftrag hat Vorrang.** Der Kern verwirft dann den Text
+aus dem Hook. Die ausgehende Antwort geht nochmals zur Ablage an den Hook,
+ohne `userCommand()` erneut aufzurufen.
 
 > [!TIP]
 > Der Logger wartet auf die Antwort. Der Webhook hat pro Aufruf höchstens
-> **1,5 Sekunden**. Legen Sie langsame Arbeiten in eine Warteschlange.
+> **1,5 Sekunden**. Lege langsame Arbeiten in eine Warteschlange.
 > Ein fehlgeschlagener RX-Aufruf kann zur erneuten Übertragung derselben
-> Messwerte führen. Vermeiden Sie doppelte Einträge beim Speichern.
+> Messwerte führen. Vermeide doppelte Einträge beim Speichern.
 
-[PHP-Beispiel zum Auslesen der Messwerte](docs/Eigene_Auswertung.md#beispiel-messwerte-auslesen) · [Eigener Webhook mit HTTPS und Token](docs/Eigene_Auswertung.md#webhook-auf-einem-anderen-rechner)
+[PHP-Beispiel zum Auslesen der Messwerte](docs/Eigene_Auswertung.md#beispiel-messwerte-auslesen) ·
+[Eigener Webhook mit HTTPS und Token](docs/Eigene_Auswertung.md#webhook-auf-einem-anderen-rechner)
 
 ## Aufträge an das Gerät
 
@@ -135,25 +229,32 @@ Ein schlafendes Gerät holt den Auftrag bei seinem nächsten Kontakt ab.
 }
 ```
 
-Speichern Sie den Auftrag. In der nächsten TX-Datei sehen Sie das Kommando.
+- `remaining: 1` erlaubt einen Sendeversuch.
+- `ack: 0` fordert nach der Ausführung eine sofortige, einmalige Statusmeldung an.
+
+Speichere den Auftrag. In der nächsten TX-Datei siehst Du das Kommando.
 Der Logger sucht seine Position und meldet das Ergebnis in einem späteren
-RX-Block im Status-Teil `4`. Dort stehen Breite, Länge und die Zeit bis zur
+RX-Block im Statusteil `4`. Dort stehen Breite, Länge und die Zeit bis zur
 ersten Position oder eine Meldung zum fehlenden Empfang.
 
-`remaining: 1` erlaubt einen Sendeversuch. `ack: 0` fordert eine sofortige
-Statusmeldung nach der Ausführung an, ohne Wiederholung dieser Meldung.
-**Ein Sendeversuch belegt keine Zustellung.** Den Erfolg sehen Sie erst an der
-[Rückmeldung des Geräts](docs/Betrieb.md#aufträge-an-ein-gerät).
+**Ein Sendeversuch belegt keine Zustellung.** Ob der Auftrag erfolgreich war,
+erkennst Du an der [Rückmeldung des Geräts](docs/Betrieb.md#aufträge-an-ein-gerät).
 
-| Aufgabe | Vorgehen |
-|---|---|
-| Parameter ändern | [`iparam.utp` übertragen](docs/Betrieb.md#datei-an-ein-gerät) und die neuen Einstellungen am Gerät prüfen. |
-| Firmware aktualisieren (FOTA) | Die Firmware blockweise übertragen. Erst nach Bestätigung der ganzen Datei gibt der Kern das im selben Auftrag hinterlegte Updatekommando frei. [Vollständiger Auftrag](docs/Betrieb.md#datei-an-ein-gerät) |
-| Fehlende Messungen holen | Mit [`app run data.utd 0 2400`](docs/Betrieb.md#datei-vom-gerät-holen) bis zu 2400 Byte ab Position 0 anfordern. Die nächste Position ergibt sich aus Startposition und empfangener Länge. |
+### Weitere Geräteaufträge
+
+- **Parameter ändern.** [Übertrage `iparam.utp`](docs/Betrieb.md#datei-an-ein-gerät)
+  und prüfe die neuen Einstellungen am Gerät.
+- **Firmware aktualisieren (FOTA).** Übertrage die Firmware blockweise.
+  Erst nach Bestätigung der ganzen Datei gibt der Kern das im
+  [selben Auftrag](docs/Betrieb.md#datei-an-ein-gerät) hinterlegte Updatekommando frei.
+- **Fehlende Messungen holen.** Fordere mit
+  [`app run data.utd 0 2400`](docs/Betrieb.md#datei-vom-gerät-holen)
+  bis zu 2400 Byte ab Position 0 an. Die nächste Position ergibt sich aus
+  Startposition und empfangener Länge.
 
 ### Vom Messwert zur Fernsteuerung
 
-Ein kleines Pumpwerk zeigt, wie sich Grundideen von **SCADA** (Überwachen,
+Ein kleines Pumpwerk zeigt, wie sich Grundideen von **SCADA** (überwachen,
 Daten erfassen und fernsteuern) nutzen lassen. Der Logger meldet Pegel und
 Alarmstatus. Die Anwendung prüft Zeitpunkt und Plausibilität, zeigt den Verlauf
 und fordert bei Bedarf eine Freigabe an. Mit passender Gerätefirmware könnte
@@ -164,6 +265,7 @@ würde beim nächsten Transfer die erreichte Stellung melden.
 > Schalter und Ventile sind ein Anwendungsbeispiel für eigene Firmware.
 > UTX garantiert keine Reaktionszeit. Verriegelungen, Grenzwerte und das
 > sichere Verhalten bei Funkausfall gehören vor Ort in die Steuerung.
+>
 > Für Stellbefehle müssen Anwendung und Gerät Berechtigung, Gültigkeitsdauer
 > und Wiederholungen berücksichtigen. Eine Quittung ersetzt keine Rückmeldung
 > der physischen Stellung. [Leitfaden zur OT-Sicherheit](https://csrc.nist.gov/pubs/sp/800/82/r3/final)
@@ -179,16 +281,19 @@ sich einen Zeitstempel teilen.
 
 Beim nächsten automatischen Transfer sendet die Logger-Firmware bis zu **665 Byte**
 aus `data.utd`. Bei größerem Rückstand sendet sie den neuesten Ausschnitt.
-Ältere Bereiche können Sie gezielt nachfordern, solange das Gerät sie noch
-vorhält. Der Messzeitpunkt bleibt auch bei späterer Übertragung erhalten.
+Ältere Bereiche kannst Du gezielt nachfordern, solange das Gerät sie noch
+gespeichert hat. Der Messzeitpunkt bleibt auch bei späterer Übertragung erhalten.
 
 ### ASCII beim Testen, Binärdaten im Feld
 
-| Format | Platz pro Wert | Entscheidungshilfe |
-|---|---:|---|
-| **ASCII** | variabel | Beim Einrichten direkt lesbar. Kanalnummern, Zeit und Alarme lassen sich ohne Decoder prüfen. |
-| **float32** | 4 Byte | Für Messungen mit feiner Auflösung oder großem Wertebereich. |
-| **float16** | 2 Byte | Für Kanäle, für die gröbere Schritte ausreichen. Bei 20 °C beträgt der Abstand zweier darstellbarer Werte etwa 0,016 °C, bei 1000 mbar bereits 0,5 mbar. |
+| Format | Pro Wert | Einsatz |
+| --- | ---: | --- |
+| **ASCII** | variabel | Kanalnummern, Zeit und Alarme direkt lesen |
+| **float32** | 4 Byte | Feine Auflösung oder großer Wertebereich |
+| **float16** | 2 Byte | Platz sparen, wenn gröbere Schritte ausreichen |
+
+Bei **float16** beträgt der Abstand zweier darstellbarer Werte bei 20 °C
+etwa 0,016 °C, bei 1000 mbar bereits 0,5 mbar.
 
 Die drei Werte aus dem [Beispiel](#der-user-teil) benötigen als ASCII-Zeile mit
 Zeilenumbruch **34 Byte**. Derselbe [binäre Messsatz](docs/Binaere_Messdaten.md#10-referenzvektoren)
@@ -197,6 +302,7 @@ und Steuerbytes. So passen mehr Messungen in den Speicher und in ein Funkpaket.
 
 Die Firmware kann die Breite je Messkanal wählen und Text- und Binärsätze in
 derselben Datei mischen. Die Anzeige unter **Messdateien** bleibt lesbar.
+
 [Formate am Gerät einstellen](docs/Binaere_Messdaten.md#8-einstellungen-am-gerät)
 
 ## Referenzhardware und BLE
@@ -204,10 +310,12 @@ derselben Datei mischen. Die Anzeige unter **Messdateien** bleibt lesbar.
 [![JPIoT-Referenzplatine mit NB-IoT über LTE und Bluetooth Low Energy](assets/jpiot.jpg)](https://jpiot.de/hwview/jpiot-pcb.html)
 
 Die [JPIoT-Platine im 3D-Viewer](https://jpiot.de/hwview/jpiot-pcb.html)
-hat zwei Zugänge. Über **LTE-NB (NB-IoT)** erreicht der Logger den Server.
-Vor Ort verbindet sich ein Browser oder eine App über **Bluetooth Low Energy**
-direkt mit dem Gerät. So können Sie zum Beispiel eine Messdatei lokal
-herunterladen und im [Playground](playground/readme.md) als CSV exportieren.
+hat zwei Zugänge.
+
+- **LTE-NB (NB-IoT)** verbindet den Logger mit dem Server.
+- **Bluetooth Low Energy (BLE)** verbindet vor Ort einen Browser oder eine App
+  direkt mit dem Gerät. So kannst Du eine Messdatei lokal herunterladen und
+  im [Playground](playground/readme.md) als CSV exportieren.
 
 BLE nutzt denselben UTX-Schlüsselaustausch und dieselbe Paketverschlüsselung.
 Die lokale Gegenstelle führt eine eigene Sitzung, unabhängig vom Server.
@@ -217,10 +325,12 @@ Die lokale Gegenstelle führt eine eigene Sitzung, unabhängig vom Server.
 Der Kern bündelt die Aufgaben eines Brokers in einer PHP-Installation.
 Er kennt die provisionierten Geräte, verwaltet Schlüssel und Zähler und hält
 pro Gerät eine aktuelle Sitzung für UDP und HTTP(S). Nach dem Austausch bleibt
-keine Verbindung und kein eigener Prozess für das Gerät reserviert. Ein
-UDP-Listener bedient alle Geräte. Die Sitzung übersteht einen Neustart.
+für das Gerät weder eine Verbindung noch ein eigener Prozess reserviert.
+Ein UDP-Listener bedient alle Geräte. Die Sitzung übersteht einen Neustart.
+
 Wie viele Geräte eine Installation bedienen kann, hängt vor allem von der
-Häufigkeit der Transfers, der Geschwindigkeit des Dateisystems und der Laufzeit des Hooks ab.
+Häufigkeit der Transfers, der Geschwindigkeit des Dateisystems und der
+Laufzeit des Hooks ab.
 
 Der Kern hält Paketlogs für die Diagnose vor. Beim Schreiben räumt er ältere
 Logs im jeweiligen Verzeichnis auf (`log_days`, Vorgabe 7). Wie lange die
@@ -238,22 +348,26 @@ Aus **40 Byte Nutzdaten** werden **68 Byte UTX**.
 Der Kopf enthält Richtung, ID-Kennzeichen, Fragmentcode und Paketzähler.
 Kopf und Geräte-ID sind sichtbar und durch den GCM-Tag mitgeschützt.
 
-| Transport | Zusatz pro Datenpaket | Besonderheit |
-|---|---:|---|
+### Protokollaufwand je Transport
+
+| Transport | Zusatz | Besonderheit |
+| --- | ---: | --- |
 | UDP | **28 Byte** | Bei 800 Byte Paketgröße bleiben 772 Byte Nutzdaten. Größere Blöcke verteilt UTX auf mehrere einzeln geschützte Datagramme. |
 | HTTP(S) | **32 Byte** | 28 Byte UTX plus 4 Byte Längenfeld. TCP übernimmt die Aufteilung. |
 | BLE | **20 Byte** | Die lokale Verbindung ordnet das Paket zu. Die Geräte-ID entfällt nach der ersten Anfrage. |
 
 Die Angaben gelten für eine bestehende Sitzung. Zusätzliche Header etwa
-für IP, UDP, HTTP und TLS sind hier nicht mitgezählt. Der Schlüsselaustausch mit dem Server benötigt
-zwei UTX-Pakete zu je 44 Byte.
+für IP, UDP, HTTP und TLS sind hier nicht mitgezählt.
+Der Schlüsselaustausch mit dem Server benötigt zwei UTX-Pakete zu je 44 Byte.
 
-**Ein Buchstabe kennzeichnet jeden Teil** des entschlüsselten Loggerblocks.
+### Kennzeichen im Loggerblock
+
+Ein Buchstabe kennzeichnet jeden Teil des entschlüsselten Loggerblocks.
 Ein typischer Transfer kombiniert `S` und `F`. Der Kern antwortet zum Beispiel
 mit `t` oder mit `z` und `r`.
 
 | Richtung | Kennzeichen und Bedeutung |
-|---|---|
+| --- | --- |
 | Gerät → Server | `S` Status, Position oder Bestätigung · `F` Dateibereich · `D` Verzeichnis |
 | Server → Gerät | `t` Uhrzeit · `z` Kommando · `g` Dateiblock · `r` Quittung anfordern |
 
@@ -279,38 +393,45 @@ gibt er die Nutzdaten an die Anwendung weiter.
   Diese Eigenschaft heißt **Perfect Forward Secrecy (PFS)**.
 
 > [!IMPORTANT]
-> Am Server endet die UTX-Verschlüsselung. Schützen Sie Klartextdateien,
-> Paketlogs, Schlüssel und Backups. Betreiben Sie die Verwaltung über HTTPS.
+> **Am Server endet die UTX-Verschlüsselung.** Schütze Klartextdateien,
+> Paketlogs, Schlüssel und Backups. Betreibe die Verwaltung über HTTPS.
+>
 > Nach einer [Wiederherstellung](docs/Betrieb.md#sicherung-und-wiederherstellung)
 > müssen die gespeicherten Sitzungen gelöscht werden, damit keine alten
-> Zählerstände wiederverwendet werden. Für FOTA muss das Gerät zusätzlich
-> die Herkunft der Firmware prüfen. Eine CRC32 allein kann das nicht leisten.
+> Zählerstände wiederverwendet werden.
+>
+> Für **FOTA** muss das Gerät zusätzlich die Herkunft der Firmware prüfen.
+> Eine CRC32 allein kann das nicht leisten.
 
 Die [Bewertung der Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md)
 bezieht sich auf Spezifikation, Serverprofil und eine statische Codeprüfung
 (Stand `7bed6f9`). Hardware und konkrete Installation waren von der Prüfung ausgenommen.
 
-### Warum UTX statt MQTT oder CoAP?
+## Warum UTX statt MQTT oder CoAP?
 
-| Ansatz | Wofür er sich eignet |
-|---|---|
-| [MQTT](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) | Viele Teilnehmer veröffentlichen und abonnieren Nachrichten über einen Broker. MQTT nutzt meist TCP und lässt sich mit TLS absichern. |
-| [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html#section-9) | Geräte stellen Ressourcen bereit. CoAP funktioniert direkt über UDP mit DTLS, auch ohne Proxy. Außerdem gibt es [TCP und TLS](https://www.rfc-editor.org/rfc/rfc8323.html) sowie [OSCORE](https://www.rfc-editor.org/rfc/rfc8613.html) zum Schutz auf Anwendungsebene. |
-| **UTX** | Der Logger meldet sich kurz und holt dabei seinen Auftrag ab. Die Verschlüsselung steckt im UTX-Paket. Ein einziger PHP-Kern verarbeitet beide Servertransporte ohne zusätzlichen Broker oder DTLS-Proxy. |
+| Protokoll | Wie die Geräte kommunizieren |
+| --- | --- |
+| [MQTT](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) | Teilnehmer veröffentlichen und abonnieren Nachrichten über einen Broker. MQTT nutzt TCP und lässt sich mit zusätzlichem TLS absichern. |
+| [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html#section-9) | Geräte stellen Ressourcen direkt über UDP bereit. CoAP selbst ist unverschlüsselt, zusätzliches DTLS kann die Verbindung verschlüsseln. |
+| **UTX** | Der Logger meldet sich kurz und spiegelt neue Dateibereiche zum Server. Die Verschlüsselung steckt direkt im UTX-Paket. |
 
-Für eine bestehende Infrastruktur mit vielen Abonnenten kann der User-Teil
-die geprüften Werte auch an einen MQTT-Broker weitergeben.
+Für Sensoren mit knappem Energiebudget kann der Overhead des TCP-Verbindungsaufbau
+bei MQTT unverhältnismäßig ins Gewicht fallen. Bei CoAP sind die Funktionen oft begrenzt und die Einrichtung von DTLS kann oft aufwändig sein. Bei UTX verarbeitet ein einziger kompakter PHP-Kern sowohl UDP als auch
+HTTP(S). Ein zusätzlicher Broker oder DTLS-Proxy entfällt.
+
+**MQTT im Backbone.** Wenn Du bereits einen MQTT-Broker nutzt, kann der
+User-Teil die geprüften Messwerte an ihn weitergeben, die Stärke von MQTT liegt im Backbone, wenn also die Daten bereits in der Cloud sind.
 
 ## Dokumentation
 
-| Wenn Sie … | Lesen Sie … |
-|---|---|
-| installieren oder aktualisieren | [Installation](docs/Installation.md) · [Linux-Vorlagen](deploy/linux/) |
+| Was möchtest Du tun? | Hier geht es weiter |
+| --- | --- |
+| Den Server installieren oder aktualisieren | [Installation](docs/Installation.md) · [Linux-Vorlagen](deploy/linux/) |
 | Geräte betreuen und Aufträge senden | [Betrieb](docs/Betrieb.md) · [Datenablage](docs/Datenablage.md) |
-| die Verarbeitung anpassen | [Eigene Auswertung](docs/Eigene_Auswertung.md) · [Payloads](docs/Payload.md) |
+| Die Verarbeitung anpassen | [Eigene Auswertung](docs/Eigene_Auswertung.md) · [Payloads](docs/Payload.md) |
 | Messdateien decodieren | [Binäre Messdaten](docs/Binaere_Messdaten.md) · [Dateidecoder](playground/readme.md) · [Testvektoren](docs/utd-vectors.json) |
-| eine Gegenstelle implementieren | [UTX-Protokoll](docs/UTX_crypto.md) · [Serverprofil](docs/Serverprofil.md) · [Testvektoren](docs/utx-vectors.json) |
-| den Betrieb absichern | [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md) |
+| Eine Gegenstelle implementieren | [UTX-Protokoll](docs/UTX_crypto.md) · [Serverprofil](docs/Serverprofil.md) · [Testvektoren](docs/utx-vectors.json) |
+| Den Betrieb absichern | [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md) |
 
 **Ausblick.** Für größere Sensornetze sind eine regelmäßige Bereinigung der
 Paketlogs auch bei inaktiven Geräten, Beispiele für den Datenbankexport und
@@ -319,4 +440,5 @@ weitere Werkzeuge im Playground geplant.
 ## Lizenz
 
 Server und Dokumentation stehen unter der [MIT-Lizenz](LICENSE).
+
 Die Abbildung der JPIoT-Platine basiert auf dem 3D-Modell von Jo (© 2025, MIT).
