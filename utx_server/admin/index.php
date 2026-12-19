@@ -4,6 +4,8 @@ require_once dirname(__DIR__) . '/sw/UdpService.php';
 $c = admin(); $store = new Utx\Store($c); $service = new Utx\UdpService($c); $message = '';
 // Laborfunktionen (Test-PSK, Hinweise auf die Tester) nur, wenn die Tester installiert sind.
 $lab = is_file(dirname(__DIR__) . '/tester/page.php');
+$notice = $_SESSION['server_cleanup'] ?? [];
+unset($_SESSION['server_cleanup']);
 $mac = trim((string)($_POST['mac'] ?? '')); $psk = trim((string)($_POST['psk'] ?? ''));
 try {
     if (isset($_POST['udp_action'])) { $service->action((string)$_POST['udp_action']); $message = 'Listener-Aktion abgeschlossen.'; }
@@ -26,12 +28,18 @@ page('Geräte & Logs'); echo '<p><a href="../index.php">Übersicht</a> · <a hre
 echo '<section><h2>UDP-Listener</h2><p><span class="badge">' . ($status['running'] ? 'LÄUFT' : ($status['locked'] ? 'STARTET / KEIN LEBENSZEICHEN' : ($status['occupied'] ? 'PORT BELEGT / NICHT STEUERBAR' : 'ANGEHALTEN'))) . '</span> · ' . esc($c['udp_bind'] . ':' . $c['udp_port']) . '</p>';
 if ($status['running']) echo '<p>PID ' . (int)$status['pid'] . ' · gestartet ' . esc($status['started']) . '</p>';
 echo '<form method="post">' . csrf() . '<button name="udp_action" value="stop">Anhalten</button><button name="udp_action" value="start">Starten</button><button name="udp_action" value="restart">Neustarten</button></form><p><a href="index.php">Status aktualisieren</a></p><small>Vor PHP-Updates anhalten, danach starten. Persistente Sessions und Counter bleiben beim Neustart erhalten. Der Status wird beim Laden dieser Seite geprüft.</small></section>';
-echo '<section id="rejected"><h2>Verworfene Pakete</h2><a class="button" href="index.php#rejected">Aktualisieren</a><p>Diagnose-Logging: ' . ($c['log_discarded'] ? 'aktiv' : 'deaktiviert') . '</p>';
+echo '<style>.button.danger{background:#a33229}</style>';
+echo '<section id="rejected"><h2>Verworfene Pakete</h2><a class="button" href="index.php#rejected">Aktualisieren</a>'
+    . '<a class="button danger" href="cleanup.php?scope=rejected">Paketlogs löschen</a>';
+if (isset($notice['rejected'])) echo '<p class="notice">' . esc($notice['rejected']) . '</p>';
+echo '<p>Diagnose-Logging: ' . ($c['log_discarded'] ? 'aktiv' : 'deaktiviert') . '</p>';
 foreach (array_reverse(glob($c['data_dir'] . '/rejected/dyn/*.jsonl*') ?: []) as $log) echo '<p><a href="log.php?scope=rejected&amp;file=' . esc(basename($log)) . '" target="_blank" rel="noopener">' . esc(basename($log)) . ' ↗</a></p>';
 echo '</section>';
 foreach (glob($c['data_dir'] . '/var/*/*/*/stat/device.json') ?: [] as $file) {
     $d = Utx\Store::read($file); $dir = dirname($file, 2); $s = Utx\Store::read($dir . '/session/current.json');
     echo '<section id="device-' . esc($d['mac']) . '"><h2>' . esc($d['mac']) . '</h2><a class="button" href="index.php#device-' . esc($d['mac']) . '">Aktualisieren</a>';
+    echo '<a class="button danger" href="cleanup.php?scope=device&amp;mac=' . esc($d['mac']) . '">Interne Daten löschen</a>';
+    if (isset($notice[$d['mac']])) echo '<p class="notice">' . esc($notice[$d['mac']]) . '</p>';
     if ($s) { $valid = true; try { Utx\Protocol::check($s, $c); } catch (Throwable $e) { $valid = false; }
         echo '<p>' . ($valid ? ($s['active'] ? 'Aktiv' : 'READY') : 'Abgelaufen') . ' · ' . esc($s['transport']) . ' · TX ' . $s['tx'] . ' · RX ' . $s['rx'] . '</p>';
     } else echo '<p>Keine Session</p>';

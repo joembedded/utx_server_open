@@ -62,8 +62,12 @@ Jedes angelegte Gerät hat auf **Geräte & Logs** einen Abschnitt:
 | Aktiv · udp · TX 12 · RX 14 | Session in Betrieb; zuletzt genutzter Transport, Zähler der gesendeten und empfangenen Pakete |
 | Abgelaufen | Die Session ist nicht mehr gültig; das Gerät baut beim nächsten Transfer eine neue auf |
 
-Ein Gerät baut seine Session selbst auf und erneuert sie bei Bedarf. Am
-Server ist dafür nichts zu tun.
+> **Wichtig nach „Interne Daten löschen“**
+>
+> Der Server zeigt zunächst **Keine Session**. Sendet das Gerät noch mit der
+> alten Session, bleiben diese Pakete ohne Antwort. **Nach drei erfolglosen
+> Sendeversuchen baut das Gerät automatisch eine neue Session auf.** Eine
+> erneute Provisionierung ist nicht erforderlich.
 
 **Gerätedaten und Session (vertraulich)** zeigt PSK und Sitzungsschlüssel im
 Klartext. Darunter stehen die Logdateien des Geräts und der Link **Auftrag an
@@ -133,7 +137,7 @@ direkt lesen oder per SFTP abholen. Der Server löscht sie nicht von selbst
 
 Ein Gerät sendet bei jedem Transfer nur, was seit dem letzten Mal neu ist.
 War es länger nicht erreichbar, schickt es beim automatischen Transfer nur
-die neuesten 676 Byte; ältere Daten bleiben im Gerät und lassen sich
+die neuesten 665 Byte; ältere Daten bleiben im Gerät und lassen sich
 [gezielt holen](#datei-vom-gerät-holen).
 
 ## Aufträge an ein Gerät
@@ -171,6 +175,38 @@ Dabei gilt:
 Ob das Gerät den Auftrag erhalten und bearbeitet hat, zeigt sein nächster
 Status in den Messdateien: `STATUS … ACKNOWLEDGE` bzw. `NOT_ACKNOWLEDGED`
 ([Payloads, Ergebnisbits](Payload.md#ergebnisbits-8-und-16-einmal-quittung)).
+
+### Position des Ger?ts abfragen
+
+Ein Logger mit GNSS sucht auf das Kommando `app gnss` hin seine Position und
+meldet sie von selbst:
+
+```json
+{"command": "app gnss", "remaining": 1, "ack": 0}
+```
+
+Die Suche dauert je nach Einstellung des Ger?ts Sekunden bis Minuten; so
+lange sendet es nichts. Danach kommt ein eigener Transfer, in den Messdateien
+zu erkennen am Status-Teil `"4"`:
+
+```text
+Offset 0: Wire "S"
+Status-Teil "4":
+  LAT: 48.133060?; LNG: -1.636375?
+  TTFF: 37 s bis zur ersten Position
+```
+
+LAT und LNG sind Breite und L?nge in Grad (Nord und Ost positiv), TTFF die
+Zeit bis zur ersten Position. Ohne Empfang steht dort z. B. `Keine Position;
+TTFF: -5 = letzter #GNSSFIX-Wert 5 (0x05; zu wenige Satelliten, Berechnung
+unm?glich)`. Das Ger?t meldet jedes Ergebnis genau einmal; f?r eine neue
+Position braucht es einen neuen Auftrag. Der Server zeigt die Position an und
+speichert den Block wie jeden anderen; ausgewertet wird sie erst in einer
+[eigenen Auswertung](Eigene_Auswertung.md). Alle Felder:
+[Payloads, Teil '4'](Payload.md#teil-4-gnss-position-genau-einmal).
+
+Das Kommando `app run` ohne weitere Angaben l?sst ein Ger?t nur seinen Status
+melden, etwa um die Verbindung zu pr?fen.
 
 ## Datei an ein Gerät
 
@@ -305,9 +341,18 @@ Alle Felder eines Eintrags: [Datenablage](Datenablage.md#paketlog).
 
 - **Paketlogs** rotieren von selbst: je Tag eine Datei, ab 4 MiB eine
   Vorgängerdatei `.1`, nach sieben Tagen gelöscht (`log_bytes`, `log_days`).
-- **Messdateien** in `user/data/` löscht der Server nicht. Je Transfer
-  entstehen zwei kleine Textdateien; alte Tage bei Bedarf selbst entfernen
-  oder archivieren.
+- **Interne Daten löschen** unter **Geräte & Logs** entfernt nach Bestätigung
+  die Paketlogs, die Session und den Auftrag des angezeigten Geräts.
+  **Nach drei unbeantworteten Sendeversuchen mit der alten Session baut das
+  Gerät automatisch eine neue Session auf.** Provisionierung mit PSK und
+  Blockgrößen sowie die Messdateien bleiben erhalten.
+- **Paketlogs löschen** unter **Verworfene Pakete** entfernt nach Bestätigung
+  nur die Verwerfungslogs aller Absender.
+- **User-Daten löschen** unter **Messdateien** entfernt nach Bestätigung alle
+  Messdateien der ausgewählten MAC (RX und TX aller Tage) und den
+  UTD-Zwischenstand. Tag und Richtung filtern nur die Anzeige. Provisionierung,
+  Session, Auftrag und Paketlogs bleiben erhalten. Messdateien werden nicht
+  automatisch gelöscht.
 - **Abgelaufene Sessions** räumt der UDP-Listener etwa jede Minute ab. Ohne
   Listener (reiner HTTP-Betrieb) kann `php sw/manage.php gc` regelmäßig über
   Cron bzw. die Aufgabenplanung laufen (unter Linux als Benutzer des

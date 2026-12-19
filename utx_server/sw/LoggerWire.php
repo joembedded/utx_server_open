@@ -54,6 +54,7 @@ final class LoggerWire
                             $i = $end + 1; break;
                         case '2': $i += 12; break;
                         case '3': $i += 5; break;
+                        case '4': $i += 11; break;
                         default: return 0;
                     }
                 }

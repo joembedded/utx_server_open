@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/sw/web.php';
 admin();
+$notice = $_SESSION['user_cleanup'] ?? [];
+unset($_SESSION['user_cleanup']);
 session_write_close();
 
 function unavailable(): never
@@ -64,7 +66,8 @@ page('Messdateien');
 ?>
 <style>
 .filters,.panes{display:grid;gap:16px;align-items:start}
-.filters{grid-template-columns:1.3fr 1fr 1fr auto;align-items:end}
+.filters{grid-template-columns:minmax(185px,1.3fr) 1fr 1fr auto auto;align-items:end}
+.filters .danger{background:#a33229}
 .filters label,.filters button,.panes section{margin:0}
 .panes{grid-template-columns:2fr 3fr}
 .panes section,.panes article,.filters label{min-width:0}
@@ -77,7 +80,7 @@ page('Messdateien');
 .panes a{display:block}
 .panes code{font-size:.8rem}
 .pager{display:flex;justify-content:space-between;margin-top:12px}
-@media(max-width:850px){.filters{grid-template-columns:1fr 1fr;gap:8px}.filters label:first-child,.filters button{grid-column:span 2}.panes{grid-template-columns:1fr}.panes article{grid-row:1;position:static}body{padding:0 12px;margin:14px auto}.panes section,form.filters{padding:14px}.filters select{padding:7px 3px}}
+@media(max-width:1000px){.filters{grid-template-columns:1fr 1fr;gap:8px}.filters label:first-child{grid-column:span 2}.filters button{padding:10px 4px;align-self:stretch}.panes{grid-template-columns:1fr}.panes article{grid-row:1;position:static}body{padding:0 12px;margin:14px auto}.panes section,form.filters{padding:14px}.filters select{padding:7px 3px}}
 </style>
 <nav><a href="../index.php">Übersicht</a> · <a href="index.php">Geräte &amp; Logs</a></nav>
 <?php if (!$devices): ?>
@@ -101,8 +104,10 @@ page('Messdateien');
     <option value="TX" <?= $direction === 'TX' ? 'selected' : '' ?>>TX · zum Gerät</option>
   </select></label>
   <button>Aktualisieren</button>
+  <button class="danger" formaction="cleanup.php" name="scope" value="user">User-Daten löschen</button>
 </form>
-<p><?= esc($day ?: array_key_first($days)) ?> · <?= count($files) === 1 ? '1 Datei' : count($files) . ' Dateien' ?> ·
+<?php if (isset($notice[$mac])): ?><p class="notice"><?= esc($notice[$mac]) ?></p><?php endif; ?>
+<p><?= $days ? esc($day ?: array_key_first($days)) . ' · ' : '' ?><?= count($files) === 1 ? '1 Datei' : count($files) . ' Dateien' ?> ·
   <a href="<?= $link($live ? [] : ['live' => 1]) ?>"><?= $live ? 'Live-Ansicht anhalten (alle 30 s)' : 'Live-Ansicht starten (alle 30 s)' ?></a>
 </p>
 <?php if (!$rows): ?>

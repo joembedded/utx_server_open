@@ -369,7 +369,7 @@ Im Satz:
 Der Dateizeiger zählt die gelesenen Dateibytes einschließlich Escape-Paaren.
 
 **Ausschnitt ohne bekannten Anfang.** Der automatische Transfer sendet nach
-einem größeren Rückstand nur die neuesten 676 Byte; der Ausschnitt kann mitten
+einem größeren Rückstand nur die neuesten 665 Byte; der Ausschnitt kann mitten
 in einem Satz oder zwischen den Bytes eines Paars beginnen. Ein Decoder
 behandelt dann alles bis zum ersten `FE` + Code größer 1 als „unbekannt“
 (`FE 00` und `FE 01` darin sind keine Fehler) und ist ab diesem Code
@@ -569,7 +569,7 @@ FE 02 65 92 00 80 01 41 A4 00 00 81 69 DC
 ## 11. Grenzen
 
 - **Lückenlose Spiegelung.** Nach längerer Offline-Zeit sendet der
-  automatische Transfer nur die neuesten 676 Byte. Der Server zeigt jeden
+  automatische Transfer nur die neuesten 665 Byte. Der Server zeigt jeden
   empfangenen Block, fordert fehlende Bereiche aber nicht nach und führt keine
   zusammengesetzte Kopie der Datei. Vollständigkeit vor der Rotation nach
   `data_old.utd` braucht ein eigenes Nachlade-Verfahren.

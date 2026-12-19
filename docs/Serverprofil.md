@@ -137,9 +137,13 @@ Eine Session endet durch einen neuen Sessionstart desselben Geräts, durch
 Ablauf der Aktivierungsfrist, durch ein eingestelltes Zeitlimit
 (`session_seconds`, zählt ab Sessionerzeugung, nicht ab letzter Aktivität),
 durch das Datenbudget, durch das Fehlerlimit oder durch Löschen der Datei.
-Das Ende steht als `expired` im Paketlog ([Betrieb](Betrieb.md#logs-lesen)).
-Ein Paket für eine beendete Session bleibt ohne Antwort; das Gerät erkennt
-daran, dass es eine neue Session aufbauen muss.
+Beim automatischen Ablauf schreibt der Server `expired` ins Paketlog
+([Betrieb](Betrieb.md#logs-lesen)).
+
+**Interne Daten löschen** entfernt die Session samt Paketlogs. Pakete mit der
+alten Session bleiben ohne Antwort und können unter **Verworfene Pakete** als
+`missing_session` erscheinen. **Nach drei erfolglosen Sendeversuchen baut
+das Gerät automatisch eine neue Session auf.**
 
 ## Grenzen
 

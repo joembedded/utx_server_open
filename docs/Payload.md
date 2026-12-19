@@ -22,7 +22,7 @@ Bestandteil dieser Übersicht.
 
 | Richtung | Byte | Hex | Bedeutung | Typischer Anlass |
 |---|---|---|---|---|
-| Gerät → Server | `S` | 0x53 | Status, Mobilfunkdaten, Bestätigung | Statusänderung oder angeforderte Quittung |
+| Gerät → Server | `S` | 0x53 | Status, Mobilfunkdaten, GNSS-Position, Bestätigung | Statusänderung, angeforderte Quittung, `app run` ohne Parameter, `app gnss` |
 | Gerät → Server | `F` | 0x46 | Dateibereich vom Gerät | Automatischer Logger oder `app run` |
 | Gerät → Server | `D` | 0x44 | Verzeichnis des Geräts | `app dir` |
 | Gerät → Server | `G` | 0x47 | Abfrage ohne Daten | Testclients, nicht die Logger-Firmware |
@@ -94,8 +94,13 @@ nicht bekannt ist.
 | `'1'` | ICCID als Text, danach NUL | bis 24 Byte | ICCID noch nicht quittiert |
 | `'2'` | OP_DIGITS: U8, OP_CODE: U32, TAC: U16, CI: U32 | 12 Byte | Zelle/Betreiber noch nicht quittiert |
 | `'3'` | RSRP_DBM: I16, RSRQ_DB: I16 | 5 Byte | mindestens ein Wert bekannt |
+| `'4'` | LAT: F32, LNG: F32, TTFF: I16 | 11 Byte | Ergebnis einer GNSS-Suche noch nicht quittiert |
 
-Der vollständige Body ist höchstens 55 Byte lang. Jede authentifizierte
+`F32` ist eine IEEE-754-Gleitkommazahl mit 4 Byte, Big Endian. Teil `'0'`
+steht auch ohne gesetztes Statusbit (STATUS 0), wenn das Gerät mit `app run`
+ohne Parameter einen Transfer nur aus `S` sendet.
+
+Der vollständige Body ist höchstens 66 Byte lang. Jede authentifizierte
 Antwort quittiert die gesendeten Teile.
 
 | STATUS-Bit | Dezimal | Bedeutung |
@@ -119,6 +124,8 @@ Mehrere Bits werden addiert: 11 = BOOT + NOSESSION + ACKNOWLEDGE.
 | OP_DIGITS / OP_CODE | Anzahl Ziffern / numerische Netzkennung; 5 und 26201 = „26201“ |
 | TAC / CI | Tracking Area Code / Cell Identity als Zahlen |
 | RSRP_DBM / RSRQ_DB | z. B. −73 dBm / −11 dB; −32768 bedeutet unbekannt |
+| LAT / LNG | Breite / Länge in Grad, Nord und Ost positiv; 0, wenn TTFF negativ ist |
+| TTFF | ≥ 0: Sekunden bis zur ersten Position. −1…−255: keine Position, minus der letzte `#GNSSFIX`-Wert des Modems. Kleiner: Fehlercode der Firmware (`TB_*`) |
 
 ICCID, Zelle und Signal stammen aus dem vorherigen Modemzyklus und hinken
 deshalb einen Transfer hinterher.
@@ -140,6 +147,31 @@ bei gleichzeitig 8 und 16 hat **16 Vorrang**.
 - Die Quittung enthält **keinen einzelnen Shell-Rückgabecode**; Bit 8 ist kein
   Beweis, dass z. B. eine Datei erfolgreich gelöscht wurde.
 - Das Gerät meldet nicht, an welcher Dateiposition es steht.
+
+### Teil '4': GNSS-Position, genau einmal
+
+Nach einer GNSS-Suche (`app gnss` an der Konsole oder als Serverkommando)
+meldet das Gerät das Ergebnis in einem Transfer nur aus `S`. LAT und LNG sind
+die zuletzt vom Modem gemeldete Position, TTFF die Zeit vom Einschalten des
+GNSS bis zur ersten. Ohne Position sind LAT und LNG 0 und TTFF negativ:
+
+| TTFF | Bedeutung |
+|---|---|
+| −1…−255 | minus der letzte `#GNSSFIX`-Wert, eine Bitmaske: 1 zu wenige Satelliten, 2 zu wenige Ephemeriden, 4 Berechnung unmöglich, 8 DOP zu hoch, 16 SSR zu hoch, 32 Genauigkeit zu gering, 64 Höhe außerhalb, 128 Integritätsprüfung. −5 = zu wenige Satelliten, Berechnung unmöglich |
+| −2329 | das Modem hat keine einzige Meldung geliefert |
+| anderer Wert ≤ −2000 | GNSS ließ sich nicht starten (Fehlercode der Firmware, z. B. −2326) |
+
+Das Gerät sendet Teil `'4'`, bis **ein** Transfer damit beantwortet wurde,
+danach nie wieder: alte Positionen meldet es nicht erneut. Scheitert der
+eigene Transfer, steht der Teil im nächsten `S`, z. B. vor dem `F` des
+automatischen Loggers.
+
+```text
+S [LEN=11]
+  '4' [LAT=48.125] [LNG=-1.75] [TTFF=37 s]
+
+Hex: 53 0000000b 34 42408000 bfe00000 0025
+```
 
 ### Bit 32: Modem-Neustart
 
@@ -212,7 +244,7 @@ sequenceDiagram
 ```
 
 Der automatische Logger sendet auf demselben Weg die neuen Bytes von
-`data.utd`, höchstens 676 je Transfer, damit ein UDP-Paket reicht. Ein
+`data.utd`, höchstens 665 je Transfer, damit ein UDP-Paket reicht. Ein
 F-Bereich kann mitten in einem Datensatz beginnen oder enden. Den Inhalt von
 `data.utd` beschreibt der Abschnitt
 [Dateiinhalt von data.utd](#dateiinhalt-von-datautd); andere Dateien können
@@ -347,6 +379,8 @@ Gerätekonsole.
 |---|---|---|
 | `app run FILENAME POS0 MAXBYTES` | Dateibereich zum Server schicken | Neuer Geräte-Transfer `F`, ggf. mit `S` |
 | `app dir` | Verzeichnis zum Server schicken | Neuer Geräte-Transfer `D`, ggf. mit `S` |
+| `app run` (ohne Parameter) | Status melden, ohne Daten | Neuer Geräte-Transfer nur aus `S`, Teil `'0'` immer dabei |
+| `app gnss` | GNSS-Position suchen und melden | Nach der Suche (Sekunden bis Minuten, solange keine Transfers) ein Transfer nur aus `S` mit Teil `'4'` |
 | `app del FILENAME` | Benannte Datei auf dem Gerät löschen | Mit `r` anschließend Statusquittung; mit `app dir` Ergebnis kontrollieren |
 
 `app del FILENAME` löscht geschlossene und ungeschlossene Dateien. Eine
@@ -511,10 +545,10 @@ Wie ein Server daraus eine Übertragung mit Wiederholungen macht, steht unter
 
 | Grenze | Wert |
 |---|---|
-| `S`-Body | 55 Byte |
+| `S`-Body | 66 Byte |
 | Dateiname | 21 Zeichen |
 | DATA in `F` und `g` | 2400 Byte |
-| DATA in `F` beim automatischen Transfer | 676 Byte |
+| DATA in `F` beim automatischen Transfer | 665 Byte |
 | Ganze Antwort des Servers | 2640 Byte |
 | TEXT in `z` | 512 Byte, je Kommando 240 |
 | REPEATS in `r` | 0 bis 3 |

@@ -121,6 +121,22 @@ final class PayloadText
                         $this->lines[] = '  ' . $name . ': ' . ($v === -32768 ? 'unbekannt (-32768)' : $v . ' ' . $unit);
                     }
                     break;
+                case '4':
+                    $lat = unpack('G', $this->take(4))[1];
+                    $lng = unpack('G', $this->take(4))[1];
+                    $t = $this->uint(2);
+                    $t = $t >= 32768 ? $t - 65536 : $t;
+                    if ($t >= 0) {
+                        $this->lines[] = '  LAT: ' . self::degrees($lat) . '; LNG: ' . self::degrees($lng);
+                        $this->lines[] = '  TTFF: ' . $t . ' s bis zur ersten Position';
+                    } elseif ($t >= -255) {
+                        $this->lines[] = '  Keine Position; TTFF: ' . $t . ' = letzter #GNSSFIX-Wert '
+                            . self::bits(-$t, [1 => 'zu wenige Satelliten', 2 => 'zu wenige Ephemeriden', 4 => 'Berechnung unmöglich',
+                                8 => 'DOP zu hoch', 16 => 'SSR zu hoch', 32 => 'Genauigkeit zu gering', 64 => 'Höhe außerhalb', 128 => 'Integritätsprüfung']);
+                    } else {
+                        $this->lines[] = '  Keine Position; TTFF: ' . $t . ' = Fehlercode der Firmware (TB_*).';
+                    }
+                    break;
                 default:
                     throw new \UnexpectedValueException('Unbekannter S-Tag; Länge nicht bekannt, restlichen S-Body nicht interpretieren.');
             }
@@ -267,6 +283,11 @@ final class PayloadText
             $this->lines[] = '  Binärdaten; kein bekanntes inneres Datenformat. Hex: ' . implode(' ', str_split(bin2hex($preview), 2));
         }
         if (strlen($preview) < strlen($s)) $this->lines[] = '  [Vorschau gekürzt; vollständige Originalbytes stehen in payload_b64.]';
+    }
+
+    private static function degrees(float $v): string
+    {
+        return is_finite($v) ? sprintf('%.6f°', $v) : 'ungültig';
     }
 
     private static function bits(int $value, array $names): string
