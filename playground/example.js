@@ -1,0 +1,6 @@
+// Synthetische Messungen im Textformat und als Binärsatz (Referenzvektor V1).
+export const example = new Uint8Array([
+    ...new TextEncoder().encode("<RESET>\n!U Time 0:°C 1:°C 2:hPa\n!*1704067140 0:22 1:-1 2:999 90:3000\n"),
+    0xfe, 0x07, // TRANSF.OK
+    0xfe, 0x02, 0x65, 0x92, 0x00, 0x80, 0x42, 0x4d, 0x20, 0xbd, 0x00, 0x01, 0x44, 0x7a, 0x00, 0x00, 0x80,
+]);

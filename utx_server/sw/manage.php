@@ -12,10 +12,6 @@ try {
         case 'gc':
             echo $store->expire() . " abgelaufene Sessions entfernt\n";
             break;
-        case 'enroll-test':
-            $store->enroll($c['test_mac'], $c['test_psk']);
-            echo "Testgerät angelegt\n";
-            break;
         case 'enroll':
             // PSK über stdin lesen, damit er nicht als Kommandozeilenargument sichtbar wird.
             $store->enroll($argv[2] ?? '', trim(stream_get_contents(STDIN)));
@@ -36,8 +32,7 @@ try {
             echo "Passwort gesetzt\n";
             break;
         default:
-            echo "php sw/manage.php enroll-test\n"
-                . "php sw/manage.php enroll MAC < psk.txt\n"
+            echo "php sw/manage.php enroll MAC < psk.txt\n"
                 . "php sw/manage.php password < password.txt\n"
                 . "php sw/manage.php gc\n";
     }

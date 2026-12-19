@@ -5,7 +5,7 @@ namespace Utx;
 /**
  * Binärsätze der Logdatei data.utd lesen: Messwerte als float16/float32 und
  * Transferergebnisse, gemischt mit Textzeilen.
- * Format: docs/UTX_JesFS_Zephyr_Referenz_Binaere_Messdaten.md.
+ * Format: docs/Binaere_Messdaten.md.
  *
  * decode() nimmt einen beliebigen Ausschnitt der Datei. Ein am Ende noch
  * offener Satz kommt als Rest zurück und gehört vor den nächsten Ausschnitt.

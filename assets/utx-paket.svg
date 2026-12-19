@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="304" viewBox="0 0 1200 304" role="img" aria-labelledby="title desc">
+  <title id="title">Ein UTX-Datenpaket mit drei Messwerten</title>
+  <desc id="desc">4 Byte Kopf, 8 Byte Geräte-ID, 40 Byte verschlüsselte Nutzdaten und 16 Byte GCM-Tag ergeben 68 Byte. Der F-Block enthält 23 Byte Dateiangaben und einen 17 Byte langen Messsatz.</desc>
+  <rect width="1200" height="304" rx="20" fill="#10293c"/>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="36" y="46" font-weight="700" font-size="21" fill="#a9c8da" letter-spacing="2">UTX  /  DATENPAKET</text>
+    <text x="1164" y="48" font-weight="700" font-size="28" fill="#f3fffe" text-anchor="end">68 Byte</text>
+    <rect x="36" y="73" width="135" height="93" fill="#c6dce9" rx="9"/>
+    <rect x="177" y="73" width="174" height="93" fill="#c6dce9" rx="9"/>
+    <rect x="357" y="73" width="581" height="93" fill="#80ebd1" rx="9"/>
+    <rect x="944" y="73" width="220" height="93" fill="#ffda99" rx="9"/>
+    <g text-anchor="middle" fill="#10293c">
+      <g font-size="25" font-weight="700">
+        <text x="103" y="112">Kopf</text><text x="264" y="112">Geräte-ID</text>
+        <text x="647" y="112">Verschlüsselte Nutzdaten</text><text x="1054" y="112">GCM-Tag</text>
+      </g>
+      <g font-size="22">
+        <text x="103" y="143">4 Byte</text><text x="264" y="143">8 Byte</text>
+        <text x="647" y="143">40 Byte</text><text x="1054" y="143">16 Byte</text>
+      </g>
+    </g>
+    <path d="M37 178v10h313v-10" fill="none" stroke="#91b3c9" stroke-width="2"/>
+    <path d="M945 178v10h218v-10" fill="none" stroke="#e9b964" stroke-width="2"/>
+    <path d="M357 176v19h581v-19M647 195v13" stroke="#79d9c4" fill="none" stroke-width="2"/>
+    <rect x="357" y="208" width="330" height="69" rx="8" fill="#174751"/>
+    <rect x="693" y="208" width="245" height="69" rx="8" fill="#174751"/>
+    <g font-size="21" text-anchor="middle">
+      <g fill="#c6dce9"><text x="193" y="227">Sichtbar und</text><text x="193" y="255">authentifiziert</text></g>
+      <g fill="#b3ffea"><text x="522" y="237">F-Kopf und Dateiangaben</text><text x="522" y="263">23 Byte</text>
+        <text x="815" y="237">Messsatz</text><text x="815" y="263">17 Byte</text></g>
+      <g fill="#ffda99"><text x="1054" y="227">Prüft das</text><text x="1054" y="255">gesamte Paket</text></g>
+    </g>
+  </g>
+</svg>

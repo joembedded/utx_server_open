@@ -34,9 +34,6 @@ function csrf(): string
 }
 function admin(): array
 {
-    // Der Release-Build entfernt tester/ vollständig. Im Labor gilt dies auch für Admin/Logs.
-    $tester = is_file(dirname(__DIR__) . '/tester/password.php');
-    if ($tester) require_once dirname(__DIR__) . '/tester/password.php';
     $c = utx_config();
     Utx\Store::mkdir($c['data_dir'] . '/admin-sessions');
     ini_set('session.use_strict_mode', '1');
@@ -68,7 +65,6 @@ function admin(): array
             session_regenerate_id(true);
             $_SESSION['auth'] = hash('sha256', $c['admin_password_hash']);
             $_SESSION['until'] = time() + 28800;
-            if ($tester) tester_password(true);
         } else $message = 'Anmeldung fehlgeschlagen oder zu viele Versuche.';
     }
     if (isset($_POST['logout'])) {
@@ -80,13 +76,8 @@ function admin(): array
     if (($_SESSION['until'] ?? 0) < time() || !hash_equals(hash('sha256', $c['admin_password_hash']), $_SESSION['auth'] ?? '')) {
         page('Anmeldung');
         if ($c['admin_password_hash'] === '') echo '<p>Zuerst <code>php sw/manage.php password</code> ausführen.</p>';
-        else echo '<p>' . esc($message) . '</p><form class="card" method="post">' . csrf() . '<label>Admin-Passwort<input type="' . ($tester ? 'text' : 'password') . '" name="password" value="' . esc($tester ? tester_password() : '') . '" autocomplete="current-password" required></label><button name="login" value="1">Anmelden</button></form>';
+        else echo '<p>' . esc($message) . '</p><form class="card" method="post">' . csrf() . '<label>Admin-Passwort<input type="password" name="password" autocomplete="current-password" required></label><button name="login" value="1">Anmelden</button></form>';
         exit;
-    }
-    $resetVersion = Utx\Store::read($c['data_dir'] . '/reset-version.json')['id'] ?? '';
-    if (($_SESSION['reset_version'] ?? '') !== $resetVersion) {
-        foreach (array_keys($_SESSION) as $key) if (str_starts_with($key, 'client_')) unset($_SESSION[$key]);
-        $_SESSION['reset_version'] = $resetVersion;
     }
     return $c;
 }

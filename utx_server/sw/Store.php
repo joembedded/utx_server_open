@@ -46,10 +46,6 @@ final class Store
                     if (!rmdir($path)) throw new \RuntimeException('Verzeichnis nicht gelöscht');
                 }
             };
-            // Vorhandene Testerzustände erkennen dadurch den Reset ihrer Serverdaten.
-            self::write(
-                $this->c['data_dir'] . '/reset-version.json', ['id' => bin2hex(random_bytes(16))]
-            );
             foreach (['var', 'rejected'] as $tree) $remove($this->c['data_dir'] . '/' . $tree);
         }, true);
     }

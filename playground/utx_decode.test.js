@@ -1,6 +1,7 @@
 // node --experimental-default-type=module playground/utx_decode.test.js
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { example } from "./example.js";
 import { decodeUtd, utx_decode } from "./utx_decode.js";
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -27,7 +28,7 @@ for (const hex of ["FE 05 40", "FE 05 00 5A", "FE 05 00 03 00 02", "FE 05 00 59 
 assert.match(utx_decode(hexBytes("FE 02 00 FE")), /^\? Byte 0: .*Dateiende$/);
 assert.equal(utx_decode(hexBytes("FE 02 00 00 00 00 80")), "1970-01-01T00:00:00Z Alarm=0");
 assert.equal(utx_decode(hexBytes("FE 02 FE 01 FE 01 FE 01 FE 01 80")), "2106-02-07T06:28:15Z Alarm=0");
-assert.equal(utx_decode("!1797535933 0:1\r\n!*1797535993 0:2"), "2026-12-17T19:32:13Z Alarm=0 0:1\n2026-12-17T19:33:13Z Alarm=1 0:2");
+assert.equal(utx_decode("!1704067200 0:1\r\n!*1704067260 0:2"), "2024-01-01T00:00:00Z Alarm=0 0:1\n2024-01-01T00:01:00Z Alarm=1 0:2");
 assert.equal(utx_decode(""), "");
 
 const mixed = decodeUtd(Buffer.concat([
@@ -44,19 +45,18 @@ assert.equal(mixed.csv(), [
 assert.ok(mixed.csv({ german: true }).includes("1970-01-01T00:00:00Z;0;0;;-1,25;Err2143"));
 assert.equal(decodeUtd("!1 0:=1+2\n!2 0:1 0:2\n").measurementCount, 0);
 
-const sample = read("./testdata/data_test001.utd");
-const decoded = decodeUtd(sample.buffer.slice(sample.byteOffset, sample.byteOffset + sample.byteLength));
-const { text } = decoded;
-const csv = decoded.csv().split("\r\n");
-assert.equal(decoded.measurementCount, 388);
-assert.equal(csv.length, 389);
-assert.ok(csv.every(row => row.split(",").length === 11));
-assert.ok(csv.includes("2026-12-17T16:58:13Z,1797526693,1,0.043435097,0.08043085,0.04369414,0.072500125,,,,"));
-const lines = text.split("\n");
-assert.equal(lines.length, 584);
-assert.doesNotMatch(text, /^[!?*]/m);
-assert.ok(lines[2].startsWith("U Time 0:°C"));
-assert.equal(lines[9], "2026-12-17T16:42:07Z Alarm=1 0:0 1:0 2:0.06 3:0.03");
-assert.equal(lines[274], "2026-12-17T19:32:13Z Alarm=1 0:-0.0011556149 1:-0.047037885 2:0.06474733 3:0.03821525");
-assert.equal(lines[275], "2026-12-17T19:33:13Z Alarm=1 0:-0.0071772337 1:-0.015224531 2:0.02948606 3:0.044590265 90:6492 91:20.58 92:45.72 93:11.39");
-console.log(`${vectors.length} Referenzvektoren, Fehlerfälle und BLE-Testdatei erfolgreich geprüft.`);
+const decoded = decodeUtd(example.buffer);
+assert.equal(decoded.measurementCount, 2);
+assert.deepEqual(decoded.text.split("\n"), [
+    "<RESET>",
+    "U Time 0:°C 1:°C 2:hPa",
+    "2023-12-31T23:59:00Z Alarm=1 0:22 1:-1 2:999 90:3000",
+    "<TRANSF.OK>",
+    "2024-01-01T00:00:00Z Alarm=0 0:20.5 1:-1.25 2:1000",
+]);
+assert.deepEqual(decoded.csv().split("\r\n"), [
+    "Zeit_UTC,Unix_s,Alarm,Kanal_0,Kanal_1,Kanal_2,Kanal_90",
+    "2023-12-31T23:59:00Z,1704067140,1,22,-1,999,3000",
+    "2024-01-01T00:00:00Z,1704067200,0,20.5,-1.25,1000,",
+]);
+console.log(vectors.length, "Referenzvektoren, Fehlerfälle und Beispieldaten erfolgreich geprüft.");

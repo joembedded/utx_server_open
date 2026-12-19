@@ -68,7 +68,7 @@ final class PayloadText
                         if (trim($cmd) !== '') $d->lines[] = '  Kommando: ' . self::quote(trim($cmd));
                     }
                 } elseif (!$reply && $wire === 'G') {
-                    $d->lines[] = 'Server-Abfrage G (Server-/Tester-Erweiterung; kein regulärer Firmware-Workerblock).';
+                    $d->lines[] = 'Server-Abfrage G (Servererweiterung; kein regulärer Firmware-Workerblock).';
                     $d->data($d->take($d->left()), 'Zusatzdaten');
                 } else {
                     $test = in_array($wire, $reply ? ['a', 'b', 'c', 'x'] : ['@', 'A', 'B', 'C', 'X'], true);

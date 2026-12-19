@@ -1,8 +1,7 @@
 # Payloads des IoT-Loggers
 
 Diese Datei beschreibt die **regulären Anwendungsdaten zwischen IoT-Gerät und
-Server**: Formate, Bedeutung der Felder und Reaktion des Geräts
-(Logger-Firmware `jesfs_zephyr`).
+Server**: Formate, Bedeutung der Felder und Reaktion des Geräts.
 
 Angrenzende Themen stehen jeweils an genau einer anderen Stelle:
 

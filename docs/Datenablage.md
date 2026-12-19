@@ -19,22 +19,22 @@ Datei, die er anlegt, und ihre Felder. Alle Pfade sind relativ zum Ordner
 
 ```text
 data/                               nur für den Server; über HTTP gesperrt
-  var/7c/6f/7c6fed93436c29ea/       ein Ordner je Gerät
+  var/01/23/0123456789abcdef/       ein Ordner je Gerät
     stat/device.json                MAC, PSK, Blockgrößen
     session/current.json            Sitzungsschlüssel, Zähler, offener Block
     session/device.lock             Sperre für dieses Gerät
     servercmd.json                  Auftrag an das Gerät (falls vorhanden)
-    dyn/2026-12-17.jsonl            Paketlog des Tages (UTC)
-    dyn/2026-12-17.jsonl.1          Vorgänger nach Größenrotation
-  rejected/dyn/2026-12-17.jsonl     verworfene Pakete aller Absender
+    dyn/2024-01-01.jsonl            Paketlog des Tages (UTC)
+    dyn/2024-01-01.jsonl.1          Vorgänger nach Größenrotation
+  rejected/dyn/2024-01-01.jsonl     verworfene Pakete aller Absender
   testdata/                         Dateien, die an Geräte gesendet werden dürfen
   admin-sessions/                   Anmeldungen der Verwaltungsseiten
   udp-status.json                   Zustand des UDP-Listeners
-  *.lock, udp-command.json, login-rate.json, reset-version.json
+  *.lock, udp-command.json, login-rate.json
 user/data/                          Ablage der Auswertung; über HTTP gesperrt
-  7c6fed93436c29ea/                 ein Ordner je Gerät
-    2026-12-17-payload-RX-<16 Hexziffern>.txt
-    2026-12-17-payload-TX-<16 Hexziffern>.txt
+  0123456789abcdef/                 ein Ordner je Gerät
+    2024-01-01-payload-RX-<16 Hexziffern>.txt
+    2024-01-01-payload-TX-<16 Hexziffern>.txt
     utd-state.json
 sw/local.php                        eigene Konfiguration und Passwort-Hash
 user/sw/local.php                   Geheimnis des Webhooks (nur bei getrenntem Betrieb)
@@ -48,16 +48,16 @@ Logs sind UTC.
 ## Geräteordner
 
 Der Ordner eines Geräts heißt wie seine MAC in 16 kleinen Hexziffern und
-liegt unter deren ersten beiden Bytes: MAC `7c6fed93436c29ea` →
-`data/var/7c/6f/7c6fed93436c29ea/`. Er entsteht beim Anlegen des Geräts.
+liegt unter deren ersten beiden Bytes: MAC `0123456789abcdef` →
+`data/var/01/23/0123456789abcdef/`. Er entsteht beim Anlegen des Geräts.
 Ein Gerät ohne Ordner ist dem Server unbekannt.
 
 ## stat/device.json
 
 ```json
-{"mac": "7c6fed93436c29ea",
- "psk": "000102030405060708090a0b0c0d0e0f",
- "created": "2026-12-17T16:31:45+00:00",
+{"mac": "0123456789abcdef",
+ "psk": "<32 Hexziffern des individuellen PSK>",
+ "created": "2024-01-01T00:00:00+00:00",
  "blocks": {"udp_down": 2400, "udp_up": 2400, "tcp_down": 2400, "tcp_up": 2400}}
 ```
 
@@ -108,7 +108,7 @@ Der Auftrag an das Gerät, bearbeitet über **Auftrag an das Gerät**
 {"command": "sys update fw.bin", "remaining": 1, "status": "pending", "ack": 0,
  "file": {"name": "fw.bin", "crc": true, "ack": 2},
  "transfer": {"status": "pending", "offset": 4800, "awaiting": true, "sent_bytes": 2400,
-              "errors": 0, "attempts": 1, "rejected": 0, "request": "…", "updated": 1797525793,
+              "errors": 0, "attempts": 1, "rejected": 0, "request": "…", "updated": 1704067380,
               "sha256": "…", "length": 319107, "crc32": "84ad3178"}}
 ```
 
@@ -141,10 +141,10 @@ direkt bearbeitet, tut das, während das Gerät nicht sendet.
 Paket oder Ereignis.
 
 ```json
-{"utc": "2026-12-17T16:35:44+00:00", "event": "Data2Server-4", "type": "Data2Server",
+{"utc": "2024-01-01T00:02:00+00:00", "event": "Data2Server-4", "type": "Data2Server",
  "direction": "Device -> Server", "counter": 4, "frag": 0, "with_mac": true,
  "packet_bytes": 104, "payload_bytes": 76, "wire_byte_hex": "46", "wire_byte": "F",
- "public_key_bytes": null, "transport": "udp", "session_id": "0553771117c3",
+ "public_key_bytes": null, "transport": "udp", "session_id": "0123456789ab",
  "session_status": "ACTIVE", "packet_hex": "…", "complete": true,
  "payload_b64": "…", "payload_str": "…"}
 ```
@@ -179,8 +179,8 @@ Logs. Sitzungsschlüssel und PSK stehen nie im Paketlog.
 `data/rejected/dyn/JJJJ-MM-TT.jsonl`, gemeinsam für alle Absender:
 
 ```json
-{"utc": "2026-12-17T16:31:02+00:00", "event": "discard", "transport": "udp",
- "reason": "missing_session", "mac": "7f51ceffe2e64b67", "remote": "203.0.113.7:4711",
+{"utc": "2024-01-01T00:00:10+00:00", "event": "discard", "transport": "udp",
+ "reason": "missing_session", "mac": "0123456789abcdef", "remote": "203.0.113.7:4711",
  "bytes": 44, "packet_hex": "…", "truncated": false}
 ```
 
@@ -194,8 +194,8 @@ Block eines Geräts, `…-TX-…` für die Antwort des Servers darauf. Die Kennu
 ist zufällig; die Reihenfolge ergibt sich aus der Zeit im Kopf.
 
 ```text
-UTC: 2026-12-17T16:35:44+00:00
-Session: 0553771117c3
+UTC: 2024-01-01T00:02:00+00:00
+Session: 0123456789ab
 Ereignis: Data2Server-4
 Transport: udp
 Geltung: vollständiger Anwendungsblock (ggf. aus mehreren UDP-Fragmenten).
@@ -217,7 +217,7 @@ einer Logdatei [Betrieb](Betrieb.md#messdateien).
 zwei aufeinanderfolgende Bereiche vollständig angezeigt wird:
 
 ```json
-{"name": "data.utd", "ctime": 1797525702, "pos": 1116,
+{"name": "data.utd", "ctime": 1704067200, "pos": 1116,
  "in": {"carry": "", "synced": true},
  "next": 1174, "out": {"carry": "", "synced": true}}
 ```
@@ -240,7 +240,6 @@ Die Datei darf gelöscht werden; dann steht der nächste Bereich für sich.
 | `maintenance.lock` | Sperre für „Alle Geräte und Logs löschen“ |
 | `admin-sessions/` | Anmeldungen der Verwaltungsseiten |
 | `login-rate.json`, `login.lock` | Zähler der Anmeldeversuche |
-| `reset-version.json` | Kennung des letzten vollständigen Löschens |
 
 Sperrdateien (`*.lock`) sind leer und dürfen nicht gelöscht werden, solange
 der Server läuft.

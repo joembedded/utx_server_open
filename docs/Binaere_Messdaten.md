@@ -15,7 +15,7 @@ findet hier alles Nötige. Das Textformat steht in
 Eine vollständige, etwa per BLE heruntergeladene `.utd`-Datei lässt sich mit
 dem [UTX-Dateidecoder im Playground](../playground/readme.md) lokal im Browser
 lesen. Er zeigt Text- und Binärsätze gemeinsam an und formatiert die
-UTX-Zeit nach ISO 8601, etwa `2026-12-17T16:58:13Z` (UTC). Der Klartext
+UTX-Zeit nach ISO 8601, etwa `2024-01-01T00:00:00Z` (UTC). Der Klartext
 zeigt den Alarmstatus als `Alarm=1` oder `Alarm=0`. Im CSV-Export hat
 der Status eine eigene Spalte. Die folgenden Formatangaben und
 Referenzvektoren beschreiben weiterhin das Loggerformat.
@@ -26,7 +26,7 @@ Der Logger schreibt je Messung (Action) einen Datensatz an `data.utd` an. Im
 Textformat ist das eine Zeile wie
 
 ```text
-!*1797522648 0:0 1:0 2:0.04 3:0.05 90:6492 91:20.8 92:45.9 93:1.6764
+!*1704067200 0:0 1:0 2:0.25 3:0.5 90:6500 91:20.5 92:45 93:1.5
 ```
 
 Im **Binärformat** steht an ihrer Stelle ein Satz aus `float32`- oder
@@ -419,8 +419,8 @@ als die Zeile, die der Logger im Textformat geschrieben hätte:
 ```text
 Dateiinhalt: 58 Byte; 3 Binärsätze als Text dargestellt (Zeilen mit ">").
   > <TRANSF.OK>
-  > !*1797525279 0:0.08163881 1:0.010275155 2:0.081608295 3:0.02302508
-  > !*1797525339 0:0.068680525 1:0.010305658 2:0.04640782 3:0.03382291 90:6464 91:21.23 92:45.78 93:3.545
+  > !*1704067200 0:0.125 1:0.25 2:0.5 3:1
+  > !*1704067260 0:0.25 1:0.5 2:1 3:2 90:6500 91:20.5 92:45 93:1.5
 ```
 
 | Zeilenanfang | Bedeutung |

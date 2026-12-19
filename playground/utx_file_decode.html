@@ -137,6 +137,7 @@
     </section>
 </main>
 <script type="module">
+    import { example } from "./example.js";
     import { decodeUtd } from "./utx_decode.js";
 
     const byId = id => document.getElementById(id);
@@ -218,11 +219,7 @@
         drop.classList.remove("over");
         openFile(event.dataTransfer.files[0]);
     };
-    byId("example").onclick = () => load("data_test001.utd", async () => {
-        const response = await fetch("./testdata/data_test001.utd");
-        if (!response.ok) throw new Error(response.statusText);
-        return response.arrayBuffer();
-    });
+    byId("example").onclick = () => load("Beispiel.utd", () => example.buffer);
     copy.onclick = async () => {
         try {
             await navigator.clipboard.writeText(output.textContent);

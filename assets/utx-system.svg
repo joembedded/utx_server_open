@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="348" viewBox="0 0 1200 348" role="img" aria-labelledby="title desc">
+  <title id="title">Vom Logger zur eigenen Anwendung</title>
+  <desc id="desc">Ein Logger sendet verschlüsselte Messungen über UDP oder HTTP an den Kern. Der User-Webhook wertet sie aus. Auf dem Rückweg nimmt der Logger Aufträge mit.</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".6">
+      <stop stop-color="#155563"/><stop offset=".46" stop-color="#102c40"/><stop offset="1" stop-color="#101f34"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#20878a"/><stop offset="1" stop-color="#123447"/></linearGradient>
+    <linearGradient id="case" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a4d5d2"/></linearGradient>
+    <linearGradient id="fill" x2="0" y2="1"><stop stop-color="#61efd1" stop-opacity=".45"/><stop offset="1" stop-color="#61efd1" stop-opacity="0"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#9dcddd" opacity=".17"/></pattern>
+    <clipPath id="frame"><rect width="1200" height="348" rx="22"/></clipPath>
+    <g id="tree" fill="#0b3140"><path d="M0 0l-11 24h5l-10 17h7l-10 18h16v10h6V59h16L9 41h7L6 24h5Z"/></g>
+  </defs>
+  <g clip-path="url(#frame)" font-family="Segoe UI, Arial, sans-serif">
+    <rect width="1200" height="348" fill="url(#sky)"/>
+    <rect width="1200" height="348" fill="url(#grid)"/>
+    <!-- Logger am Wasser -->
+    <circle cx="68" cy="130" r="38" fill="#ffcd83"/>
+    <path d="M0 144l58 18 67-46 93 79 74-27 90 44v68H0Z" fill="#377f88"/>
+    <path d="M0 125l42 19 43 41 61-20 54 16 81-27 94 60 81 25H0Z" fill="#155461"/>
+    <path d="M0 212q80-12 165 0t258 13l82 47H0Z" fill="url(#lake)"/>
+    <path d="M0 211q82-12 164 0t230 12M25 219h65m-40 8h74m115-3h61m-46 8h70m-300 8h58" fill="none" stroke="#75dad2" stroke-width="2" opacity=".65"/>
+    <g xmlns:xlink="http://www.w3.org/1999/xlink">
+      <use xlink:href="#tree" transform="translate(9 137) scale(1.2)"/><use xlink:href="#tree" transform="translate(36 163) scale(.73)"/>
+      <use xlink:href="#tree" transform="translate(277 170) scale(.69)"/><use xlink:href="#tree" transform="translate(305 183) scale(.51)"/>
+    </g>
+    <path d="M0 255q73-21 143-2t228 0l111 27H0Z" fill="#0d2b3c"/>
+    <path d="M162 187v88" stroke="#092433" stroke-width="16"/><path d="M159 188v88" stroke="#7ea7ab" stroke-width="6"/>
+    <path d="M190 119V74" stroke="#061c2b" stroke-width="11" stroke-linecap="round"/>
+    <g fill="none" stroke="#7bf4db" stroke-width="4" stroke-linecap="round">
+      <path d="M173 60q17-16 34 0"/><path d="M162 49q28-27 56 0"/><path d="M151 38q39-38 78 0"/>
+    </g>
+    <rect x="108" y="106" width="114" height="105" rx="14" fill="#092736"/>
+    <rect x="106" y="102" width="108" height="102" rx="12" fill="url(#case)"/>
+    <path d="M115 113h4m82 0h4m-90 79h4m82 0h4" stroke="#426878" stroke-width="4" stroke-linecap="round"/>
+    <rect x="121" y="124" width="78" height="42" rx="6" fill="#103344"/>
+    <text x="160" y="153" font-size="24" font-weight="700" fill="#effffa" text-anchor="middle" letter-spacing="2">UTX</text>
+    <circle cx="128" cy="179" r="4" fill="#068879"/><path stroke-width="3" stroke="#5d858b" d="M144 179h49"/>
+    <!-- Anfrage und Antwort -->
+    <g text-anchor="middle">
+      <text x="395" y="57" font-size="18" font-weight="700" letter-spacing="2" fill="#c6dfed">UDP  /  HTTP(S)</text>
+      <text x="395" y="107" font-size="24" fill="#8bf5d8" font-weight="600">Messwerte</text>
+      <path d="M245 128H543" stroke="#75edd1" stroke-width="3"/><path d="M555 128l-17-9v18Z" fill="#75edd1"/>
+      <path d="M554 166H254" stroke="#ffcd83" stroke-width="3"/><path d="M242 166l17-9v18Z" fill="#ffcd83"/>
+      <text x="411" y="202" font-size="23" fill="#ffda9d">Zeit oder Auftrag</text>
+    </g>
+    <!-- Kern -->
+    <g transform="translate(580 58)">
+      <g fill="#203f54" stroke="#7cabbf" stroke-width="2">
+        <rect width="144" height="46" rx="9"/><rect y="56" width="144" height="46" rx="9"/><rect y="112" width="144" height="46" rx="9"/>
+      </g>
+      <path d="M17 23h41m-41 56h41m-41 56h41" stroke="#8eb8c9" stroke-width="5" stroke-linecap="round"/>
+      <path d="M116 23h1m8 0h1m-10 56h1m8 0h1m-10 56h1m8 0h1" stroke="#83f7d8" stroke-width="6" stroke-linecap="round"/>
+      <path d="M72 54l40 15v31q0 32-40 51-40-19-40-51V69Z" fill="#08685f" stroke="#85f8d7" stroke-width="4"/>
+      <path d="M55 99l12 12 23-26" stroke="#dafff4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <text x="816" y="107" font-size="22" text-anchor="middle" fill="#8bf5d8">Webhook</text>
+    <path d="M744 128h139" stroke="#75edd1" stroke-width="3"/><path d="M894 128l-17-9v18Z" fill="#75edd1"/>
+    <path d="M892 166H755" stroke="#ffcd83" stroke-width="3"/><path d="M742 166l17-9v18Z" fill="#ffcd83"/>
+    <text x="818" y="201" font-size="20" text-anchor="middle" fill="#ffda9d">Rückgabe</text>
+    <!-- Anwendung -->
+    <rect x="914" y="42" width="239" height="188" rx="15" fill="#163549" stroke="#558096" stroke-width="2"/>
+    <path d="M914 77h239" stroke="#558096"/>
+    <circle cx="935" cy="60" r="4" fill="#67e0c3"/><circle cx="949" cy="60" r="4" fill="#7fa3b6"/><circle cx="963" cy="60" r="4" fill="#7fa3b6"/>
+    <text x="935" y="125" fill="#f3fffe" font-size="36" font-weight="600">20,5 °C</text>
+    <path d="M935 153h197m-197 25h197m-197 25h197" stroke="#537d91" stroke-dasharray="3 5"/>
+    <path d="M935 192l24-11 23 5 24-19 25 10 23-25 23-6 28 16 23-16V211H935Z" fill="url(#fill)"/>
+    <path d="M935 192l24-11 23 5 24-19 25 10 23-25 23-6 28 16 23-16" fill="none" stroke="#76efcd" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="1128" cy="146" r="6" fill="#76efcd"/>
+    <rect y="265" width="1200" height="83" fill="#0a2031"/>
+    <g text-anchor="middle">
+      <g font-size="25" font-weight="700" fill="#f8ffff">
+        <text x="160" y="298">IoT-Logger</text><text x="652" y="298">UTX-Kern</text><text x="1032" y="298">User-Teil</text>
+      </g>
+      <g font-size="19" fill="#afceda">
+        <text x="160" y="325">Messen und speichern</text><text x="652" y="325">Prüfen und entschlüsseln</text><text x="1032" y="325">Auswerten und steuern</text>
+      </g>
+    </g>
+  </g>
+</svg>

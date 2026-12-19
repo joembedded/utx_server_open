@@ -160,8 +160,8 @@ Der Server ruft `user_hook.php` mit einem HTTP-POST und
 
 ```json
 {
-  "mac": "7f51ceffe2e64b67",
-  "session_id": "80b5d5036948",
+  "mac": "0123456789abcdef",
+  "session_id": "0123456789ab",
   "transport": "udp",
   "event": "Data2Server-5",
   "payload_b64": "Rw=="

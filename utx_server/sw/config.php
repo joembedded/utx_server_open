@@ -34,10 +34,5 @@ function utx_config(): array
                 ? dirname(php_ini_loaded_file() ?: PHP_BINARY) . '/php.exe'
                 : PHP_BINDIR . '/php'),
         'admin_password_hash' => '',
-        'test_mac' => '7c6fed93436c29ea',
-        'test_psk' => '000102030405060708090a0b0c0d0e0f',
-        'test_http' => 'http://127.0.0.1/utx_server/utx.php',
-        'test_udp_host' => '127.0.0.1',
-        'test_udp_port' => 1646,
     ], is_file(__DIR__ . '/local.php') ? require __DIR__ . '/local.php' : []);
 }

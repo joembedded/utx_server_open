@@ -6,12 +6,10 @@ Ordner nicht. Beim Veröffentlichen des Servers die Testdaten lokal lassen.
 ## UTX-Dateidecoder
 
 1. [utx_file_decode.html](utx_file_decode.html) über einen Webserver öffnen.
-   Unter XAMPP mit `C:\html` als Webroot führt dieser
-   [lokale Link](http://localhost/wrk/jpiot/utx_server_open/playground/utx_file_decode.html)
-   direkt zum Decoder. Der Browser lädt das JavaScript-Modul über HTTP.
+   Der Browser lädt die JavaScript-Module über HTTP.
 2. **Datei auswählen** oder eine per BLE heruntergeladene `.utd`-Datei in
    das Feld ziehen. Die Datei wird nur im Browser gelesen. **Beispiel laden**
-   ruft die mitgelieferte [data_test001.utd](testdata/data_test001.utd) ab.
+   verwendet [synthetische Messwerte](example.js) im Text- und Binärformat.
 3. Unter **Ausgabe** zwischen Klartext, CSV (deutsch) und CSV (international)
    wählen. **Kopieren** und **TXT speichern** bzw. **CSV speichern** übernehmen
    die aktuelle Ansicht. CSV steht zur Verfügung, sobald die Datei mindestens
@@ -24,16 +22,18 @@ UTX-Payload enthält zusätzlich Transportdaten und ist dafür ungeeignet.
 
 ### Klartext (TXT)
 
-Auszug aus der Beispieldatei mit 584 Ausgabezeilen
+Ausgabe für die Beispieldaten
 
 ```text
+<RESET>
+U Time 0:°C 1:°C 2:hPa
+2023-12-31T23:59:00Z Alarm=1 0:22 1:-1 2:999 90:3000
 <TRANSF.OK>
-2026-12-17T19:32:13Z Alarm=1 0:-0.0011556149 1:-0.047037885 2:0.06474733 3:0.03821525
-2026-12-17T19:33:13Z Alarm=1 0:-0.0071772337 1:-0.015224531 2:0.02948606 3:0.044590265 90:6492 91:20.58 92:45.72 93:11.39
+2024-01-01T00:00:00Z Alarm=0 0:20.5 1:-1.25 2:1000
 ```
 
-- Die UTX-Zeit erscheint im ISO-8601-Format. Aus `1797535933` wird
-  `2026-12-17T19:32:13Z`. Das `Z` steht für UTC. Die Zeitstempel lassen sich
+- Die UTX-Zeit erscheint im ISO-8601-Format. Aus `1704067200` wird
+  `2024-01-01T00:00:00Z`. Das `Z` steht für UTC. Die Zeitstempel lassen sich
   als Text chronologisch sortieren. Bei fehlender Zeit steht ein `-`.
 - Der Alarmstern wird als `Alarm=1` dargestellt. Messungen ohne Alarm tragen
   `Alarm=0`. Das führende `!` entfällt auch bei `!U Time`. Die TXT-Datei
@@ -46,7 +46,7 @@ Auszug aus der Beispieldatei mit 584 Ausgabezeilen
 ### Messwerte (CSV)
 
 Die CSV-Datei enthält eine Kopfzeile und je Messung eine Zeile in
-Dateireihenfolge. Das Beispiel enthält 388 Messungen. Statusmeldungen,
+Dateireihenfolge. Das Beispiel enthält zwei Messungen. Statusmeldungen,
 Einheiten, Cookies und Decodierhinweise stehen nur im Klartext.
 
 | Spalte | Inhalt |
@@ -66,8 +66,9 @@ Einheiten und Cookies im Klartext prüfen.
 Beispiel für die internationale Variante mit vier Messkanälen
 
 ```csv
-Zeit_UTC,Unix_s,Alarm,Kanal_0,Kanal_1,Kanal_2,Kanal_3
-2026-12-17T16:58:13Z,1797526693,1,0.043435097,0.08043085,0.04369414,0.072500125
+Zeit_UTC,Unix_s,Alarm,Kanal_0,Kanal_1,Kanal_2,Kanal_90
+2023-12-31T23:59:00Z,1704067140,1,22,-1,999,3000
+2024-01-01T00:00:00Z,1704067200,0,20.5,-1.25,1000,
 ```
 
 ### JavaScript und Tests
@@ -91,7 +92,7 @@ const deutsch = result.csv({ german: true });
 ```
 
 Der Test prüft die [Referenzvektoren](../docs/utd-vectors.json), Fehlerfälle
-und die BLE-Beispieldatei. Aufruf im Projektverzeichnis mit Node.js ab 20.10
+und die synthetischen Beispieldaten. Aufruf im Projektverzeichnis mit Node.js ab 20.10
 
 ```sh
 node --experimental-default-type=module playground/utx_decode.test.js

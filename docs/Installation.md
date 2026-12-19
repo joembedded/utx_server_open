@@ -41,10 +41,11 @@ einen öffentlichen Betrieb ungeeignet.
 
    ```bat
    cd /d C:\xampp\htdocs\utx_server
-   C:\xampp\php\php.exe sw\manage.php password < password.txt
+   C:\xampp\php\php.exe sw\manage.php password < "%USERPROFILE%\password.txt"
    ```
 
-   Die Datei enthält nur das Passwort in einer Zeile; am sichersten aus
+   Die Datei liegt außerhalb des Webverzeichnisses und enthält nur das
+   Passwort in einer Zeile. Am besten eignet sich eine Kombination aus
    Buchstaben, Ziffern und einfachen Sonderzeichen (ASCII), damit es im
    Browser genauso ankommt. Gespeichert wird nur ein Hash, in
    `sw\local.php`. Die Datei `password.txt` danach löschen.
@@ -207,10 +208,11 @@ gibt es nicht.
 **Über die Seite:** auf **Geräte & Logs** unter **Gerät provisionieren** MAC
 und PSK eintragen und **Anlegen** drücken.
 
-**Über die Kommandozeile** (der PSK kommt aus einer Datei):
+**Über die Kommandozeile** (der PSK kommt aus einer Datei außerhalb des
+Webverzeichnisses):
 
 ```sh
-php sw/manage.php enroll 0123456789abcdef < psk.txt
+php sw/manage.php enroll 0123456789abcdef < "$HOME/psk.txt"
 ```
 
 Unter Linux muss dieser Befehl als Benutzer des Webservers laufen, sonst
@@ -218,7 +220,7 @@ gehört der neue Geräteordner root und der Server kann ihn nicht benutzen. Als
 root:
 
 ```sh
-runuser -u www-data -- php sw/manage.php enroll 0123456789abcdef < psk.txt
+runuser -u www-data -- php sw/manage.php enroll 0123456789abcdef < "$HOME/psk.txt"
 ```
 
 Ein neuer Zufalls-PSK lässt sich zum Beispiel so erzeugen:
@@ -231,11 +233,6 @@ Am Gerät werden außerdem die Adresse des Servers und der Transport
 eingestellt: für UDP Rechnername oder IP und Port 1646, für HTTP die Adresse
 von `utx.php`, z. B. `http://example.org/utx_server/utx.php`. Wie das geht,
 steht in der Dokumentation des Geräts.
-
-`php sw/manage.php enroll-test` legt ein Testgerät mit einem **öffentlich
-bekannten** Schlüssel an (MAC `7c6fed93436c29ea`). Es dient nur zum Abgleich
-mit den Testvektoren und gehört nicht auf einen öffentlich erreichbaren
-Server.
 
 ## 6. Prüfen
 

@@ -89,15 +89,15 @@ Datei.
 Ein typischer Transfer eines Loggers, Status und neue Messwerte (gekürzt):
 
 ```text
-UTC: 2026-12-17T16:35:44+00:00
-Session: 0553771117c3
+UTC: 2024-01-01T00:02:00+00:00
+Session: 0123456789ab
 Ereignis: Data2Server-4
 Transport: udp
 
 Offset 0: Wire "S"
 Status-Teil "0":
   STATUS: 4 (0x04; ALARM)
-  COOKIE: 1796413739
+  COOKIE: 12345678
   RUNTIME_SEC: 390 s
   FW: 0.0.7 (Rohwert 7)
   DEVTYPE: 99 (Testgerät)
@@ -110,8 +110,8 @@ Dateiname: "data.utd"
 POS0: 13353; DATA: 58 Byte; nächster Offset: 13411
 Dateiinhalt: 58 Byte; 3 Binärsätze als Text dargestellt (Zeilen mit ">").
   > <TRANSF.OK>
-  > !*1797525279 0:0.08163881 1:0.010275155 2:0.081608295 3:0.02302508
-  > !*1797525339 0:0.068680525 1:0.010305658 2:0.04640782 3:0.03382291 90:6464 91:21.23 92:45.78 93:3.545
+  > !*1704067200 0:0.125 1:0.25 2:0.5 3:1
+  > !*1704067260 0:0.25 1:0.5 2:1 3:2 90:6500 91:20.5 92:45 93:1.5
 ```
 
 So liest man den Dateiinhalt:
@@ -176,7 +176,7 @@ Ob das Gerät den Auftrag erhalten und bearbeitet hat, zeigt sein nächster
 Status in den Messdateien: `STATUS … ACKNOWLEDGE` bzw. `NOT_ACKNOWLEDGED`
 ([Payloads, Ergebnisbits](Payload.md#ergebnisbits-8-und-16-einmal-quittung)).
 
-### Position des Ger?ts abfragen
+### Position des Geräts abfragen
 
 Ein Logger mit GNSS sucht auf das Kommando `app gnss` hin seine Position und
 meldet sie von selbst:
@@ -185,28 +185,28 @@ meldet sie von selbst:
 {"command": "app gnss", "remaining": 1, "ack": 0}
 ```
 
-Die Suche dauert je nach Einstellung des Ger?ts Sekunden bis Minuten; so
+Die Suche dauert je nach Einstellung des Geräts Sekunden bis Minuten; so
 lange sendet es nichts. Danach kommt ein eigener Transfer, in den Messdateien
 zu erkennen am Status-Teil `"4"`:
 
 ```text
 Offset 0: Wire "S"
 Status-Teil "4":
-  LAT: 48.133060?; LNG: -1.636375?
+  LAT: 48.125000°; LNG: -1.750000°
   TTFF: 37 s bis zur ersten Position
 ```
 
-LAT und LNG sind Breite und L?nge in Grad (Nord und Ost positiv), TTFF die
+LAT und LNG sind Breite und Länge in Grad (Nord und Ost positiv), TTFF die
 Zeit bis zur ersten Position. Ohne Empfang steht dort z. B. `Keine Position;
 TTFF: -5 = letzter #GNSSFIX-Wert 5 (0x05; zu wenige Satelliten, Berechnung
-unm?glich)`. Das Ger?t meldet jedes Ergebnis genau einmal; f?r eine neue
+unmöglich)`. Das Gerät meldet jedes Ergebnis genau einmal; für eine neue
 Position braucht es einen neuen Auftrag. Der Server zeigt die Position an und
 speichert den Block wie jeden anderen; ausgewertet wird sie erst in einer
 [eigenen Auswertung](Eigene_Auswertung.md). Alle Felder:
 [Payloads, Teil '4'](Payload.md#teil-4-gnss-position-genau-einmal).
 
-Das Kommando `app run` ohne weitere Angaben l?sst ein Ger?t nur seinen Status
-melden, etwa um die Verbindung zu pr?fen.
+Das Kommando `app run` ohne weitere Angaben lässt ein Gerät nur seinen Status
+melden, etwa um die Verbindung zu prüfen.
 
 ## Datei an ein Gerät
 
