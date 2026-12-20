@@ -13,7 +13,7 @@ Cloud übertragen.
 
 ![Der IoT-Logger sendet Messwerte über den UTX-Kern an den Webhook und erhält die Uhrzeit oder einen Auftrag zurück.](assets/utx-system.svg)
 
-**UDP und HTTP(S)** für die Cloud · **BLE** vor Ort · [MIT-Lizenz](LICENSE)
+**[UDP oder TCP (HTTP)](#udp-oder-tcp)** für die Cloud · **BLE** vor Ort · [MIT-Lizenz](LICENSE)
 
 Stell Dir einen Pegelsensor an einem abgelegenen Bach vor. Alle paar Minuten
 misst er den Wasserstand. Mehrmals täglich weckt er kurz sein LTE-Modem auf
@@ -30,7 +30,7 @@ Messwerte verloren, kannst Du die fehlenden Daten gezielt nachfordern.
 
 **X25519, HKDF-SHA-256 und AES-128-GCM** sind kryptografische Bausteine,
 die auch bei DTLS 1.3 zum Einsatz kommen. UTX nutzt sie für die Kommunikation
-über UDP, HTTP(S) und Bluetooth Low Energy (BLE).
+über UDP, TCP (HTTP) und Bluetooth Low Energy (BLE).
 
 Jedes Gerät hat einen individuellen Schlüssel. Authentifizierte Verschlüsselung,
 Replay-Schutz und Perfect Forward Secrecy gehören fest zum Protokoll.
@@ -83,7 +83,7 @@ Selbst über Satellit (LTE-NTN) sind mehrjährige Laufzeiten möglich.
 2. Wähle **Beispiel laden**.
 3. Wechsle unter **Ausgabe** zwischen **Klartext**, **CSV (deutsch)** und **CSV (international)**.
 
-Die beiden Messungen stammen aus einer Textzeile und einem Binärsatz.
+Die beiden Messungen stammen aus einer ASCII-Zeile und einem Binärsatz.
 Dein Browser wertet beide lokal aus. Die [Playground-Anleitung](playground/readme.md)
 erklärt die Ausgabe.
 
@@ -117,17 +117,31 @@ Der Server kommt ohne Datenbank, Composer und Node.js aus.
    (16 Hexziffern) und den individuellen Zufallsschlüssel (32 Hexziffern) ein.
 5. **Transport wählen.** Stelle am Gerät einen der folgenden Übertragungswege ein.
 
-### UDP oder HTTP(S) wählen
+### UDP oder TCP?
+
+Für den Weg vom Logger zum Server hast Du zwei Möglichkeiten. Mit **TCP**
+oder **TCP (HTTP)** ist hier immer gemeint, dass der Logger die UTX-Pakete
+per HTTP oder HTTPS über TCP sendet.
+
+**UDP** ist meist die beste Wahl, wenn Dein Logger selten kleine Datenmengen
+über eine langsame Funkverbindung wie **NB-IoT (LTE Narrowband)** sendet.
+Für jede Meldung entfällt der TCP-Verbindungsaufbau. Das spart Funkzeit und
+Energie. Dafür ist die Einrichtung auf dem Server aufwendiger, weil Du einen
+eigenen UDP-Dienst einrichten und betreiben musst.
+
+**TCP (HTTP)** kann bei **LTE-M, LTE Cat 1** und anderen schnellen Anbindungen
+die bessere Wahl sein. Dort fällt der Verbindungsaufbau oft weniger ins Gewicht.
+Wenn Du bereits Apache mit PHP nutzt, kann Dein Webserver die Meldungen direkt
+entgegennehmen.
 
 | Transport | Einrichtung |
 | --- | --- |
-| **HTTP(S)** | Ein `POST` an `utx.php` genügt. Apache und PHP übernehmen den Empfang ohne eigenen Hintergrunddienst. |
 | **UDP** | Starte den gemeinsamen Listener auf Port `1646` als [Linux-Dienst](deploy/linux/udpserver.service) oder unter Windows mit [`startudp.bat`](startudp.bat). |
-| **Beides** | Nutze dieselbe Installation. Das Gerät kann zwischen Transfers den Transport wechseln und seine Sitzung weiterverwenden. |
+| **TCP (HTTP)** | Sende einen HTTP- oder HTTPS-`POST` an `utx.php`. Apache führt das PHP-Skript ohne zusätzlichen Hintergrunddienst aus. |
 
-Bei kleinen, seltenen Sendungen kann der Aufbau einer neuen TCP-Verbindung
-und gegebenenfalls einer TLS-Verbindung mehr Funkzeit und Energie kosten als
-ein UDP-Austausch. Der Unterschied hängt von Modem, Netz und Verbindungsdauer ab.
+Du kannst beide Varianten in derselben Installation nutzen. Der Logger kann
+zwischen Transfers wechseln und seine UTX-Sitzung weiterverwenden.
+Bei beiden hast Du die freie Wahl zwischen [ASCII und Binärdaten](#ascii-oder-binär).
 
 > [!TIP]
 > Nach dem ersten erfolgreichen Transfer findest Du die Sitzung unter
@@ -286,24 +300,32 @@ aus `data.utd`. Bei größerem Rückstand sendet sie den neuesten Ausschnitt.
 Ältere Bereiche kannst Du gezielt nachfordern, solange das Gerät sie noch
 gespeichert hat. Der Messzeitpunkt bleibt auch bei späterer Übertragung erhalten.
 
-### ASCII beim Testen, Binärdaten im Feld
+### ASCII oder binär?
 
-| Format | Pro Wert | Einsatz |
-| --- | ---: | --- |
-| **ASCII** | variabel | Kanalnummern, Zeit und Alarme direkt lesen |
-| **float32** | 4 Byte | Feine Auflösung oder großer Wertebereich |
-| **float16** | 2 Byte | Platz sparen, wenn gröbere Schritte ausreichen |
+Unabhängig von UDP oder TCP wählst Du für jeden Messsatz eines von zwei Formaten.
 
-Bei **float16** beträgt der Abstand zweier darstellbarer Werte bei 20 °C
-etwa 0,016 °C, bei 1000 mbar bereits 0,5 mbar.
+**ASCII** eignet sich besonders zum Testen und für schnelle Auswertungen.
+Zeitstempel, Kanalnummern, Messwerte und Alarme kannst Du direkt in der
+Textzeile lesen. Für die automatische Auswertung genügt ein einfacher Parser.
 
-Die drei Werte aus dem [Beispiel](#der-user-teil) benötigen als ASCII-Zeile mit
+**Binär** empfiehlt sich im Batteriebetrieb besonders auf schmalbandigen
+Funkstrecken. Je länger das Modem sendet, desto mehr Energie braucht es.
+Durch die kompakte Codierung passen mehr Messungen in ein Funkpaket und in
+den Historienspeicher. Für dieselben Messwerte brauchst Du so oft weniger Sendezeit.
+
+Die drei Werte aus dem [Beispiel](#messdateien-lesen) benötigen als ASCII-Zeile mit
 Zeilenumbruch **34 Byte**. Derselbe [binäre Messsatz](docs/Binaere_Messdaten.md#10-referenzvektoren)
 belegt **17 Byte** mit zwei float16-Werten, einem float32-Wert, Zeitstempel
-und Steuerbytes. So passen mehr Messungen in den Speicher und in ein Funkpaket.
+und Steuerbytes. Damit halbiert sich die Größe des Messsatzes.
 
-Die Firmware kann die Breite je Messkanal wählen und Text- und Binärsätze in
-derselben Datei mischen. Die Anzeige unter **Messdateien** bleibt lesbar.
+Im **Binärformat** wählst Du die Genauigkeit für jeden Messkanal einzeln.
+**float32** (4 Byte pro Wert) bietet eine feine Auflösung und einen großen
+Wertebereich. **float16** (2 Byte pro Wert) spart Platz, wenn gröbere Schritte
+ausreichen. Bei float16 beträgt der Abstand zweier darstellbarer Werte bei
+20 °C etwa 0,016 °C, bei 1000 mbar bereits 0,5 mbar.
+
+Die Firmware kann ASCII- und Binärsätze in derselben Datei mischen.
+Unter **Messdateien** zeigt der Server beide Formate als lesbaren Text an.
 
 [Formate am Gerät einstellen](docs/Binaere_Messdaten.md#8-einstellungen-am-gerät)
 
@@ -326,7 +348,7 @@ Die lokale Gegenstelle führt eine eigene Sitzung, unabhängig vom Server.
 
 Der Kern bündelt die Aufgaben eines Brokers in einer PHP-Installation.
 Er kennt die provisionierten Geräte, verwaltet Schlüssel und Zähler und hält
-pro Gerät eine aktuelle Sitzung für UDP und HTTP(S). Nach dem Austausch bleibt
+pro Gerät eine aktuelle Sitzung für UDP und TCP. Nach dem Austausch bleibt
 für das Gerät weder eine Verbindung noch ein eigener Prozess reserviert.
 Ein UDP-Listener bedient alle Geräte. Die Sitzung übersteht einen Neustart.
 
@@ -355,11 +377,11 @@ Kopf und Geräte-ID sind sichtbar und durch den GCM-Tag mitgeschützt.
 | Transport | Zusatz | Besonderheit |
 | --- | ---: | --- |
 | UDP | **28 Byte** | Bei 800 Byte Paketgröße bleiben 772 Byte Nutzdaten. Größere Blöcke verteilt UTX auf mehrere einzeln geschützte Datagramme. |
-| HTTP(S) | **32 Byte** | 28 Byte UTX plus 4 Byte Längenfeld. TCP übernimmt die Aufteilung. |
+| TCP (HTTP) | **32 Byte** | 28 Byte UTX plus 4 Byte Längenfeld. TCP übernimmt die Aufteilung. |
 | BLE | **20 Byte** | Die lokale Verbindung ordnet das Paket zu. Die Geräte-ID entfällt nach der ersten Anfrage. |
 
 Die Angaben gelten für eine bestehende Sitzung. Zusätzliche Header etwa
-für IP, UDP, HTTP und TLS sind hier nicht mitgezählt.
+für IP, UDP, TCP, HTTP und TLS sind hier nicht mitgezählt.
 Der Schlüsselaustausch mit dem Server benötigt zwei UTX-Pakete zu je 44 Byte.
 
 ### Kennzeichen im Loggerblock
@@ -388,7 +410,7 @@ gibt er die Nutzdaten an die Anwendung weiter.
   Sitzungsschlüssel ab. Erst ein gültiges Datenpaket bestätigt den Schlüsselbesitz.
 - **Daten schützen.** AES-128-GCM verschlüsselt die Nutzdaten und erkennt
   Änderungen. Getrennte Zähler je Richtung verhindern, dass bereits akzeptierte
-  Datenpakete erneut angenommen werden, auch beim Wechsel von UDP zu HTTP.
+  Datenpakete erneut angenommen werden, auch beim Wechsel von UDP zu TCP.
 - **Frühere Sitzungen schützen.** Nach dem Löschen der temporären privaten
   Schlüssel und des gemeinsamen Geheimnisses genügt ein später bekannt
   gewordener PSK allein nicht, um alte Mitschnitte zu entschlüsseln.
@@ -421,7 +443,7 @@ und genau diese Schicht verursacht auf kleinen Geräten den größten Aufwand.
 | | [MQTT](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) | [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html#section-9) | **UTX** |
 | --- | --- | --- | --- |
 | **Prinzip** | Veröffentlichen und Abonnieren über einen Broker | Anfragen und Antworten ähnlich wie bei HTTP | Der Logger spiegelt neue Dateibereiche zum Server |
-| **Transport** | TCP | UDP | UDP, HTTP(S) und BLE |
+| **Transport** | TCP | UDP | UDP, TCP (HTTP) und BLE |
 | **Nutzdaten im Protokoll** | Klartext | Klartext | verschlüsselt und gegen Manipulation geschützt |
 | **Absicherung** | TLS als zusätzliche Schicht | DTLS als zusätzliche Schicht | im Paketformat festgelegt |
 | **Neue Sitzung** | TCP-Aufbau und TLS-Handshake, etwa 1 kB bis 6 kB | DTLS-Handshake, bei DTLS 1.2 bis zu drei Durchgänge | ein Durchgang mit zwei Paketen zu je 44 Byte |
@@ -487,11 +509,11 @@ aufwändig macht.
 - **Die Sitzung übersteht Schlaf und Transportwechsel.** Jedes Paket an den
   Server trägt die Geräte-ID. Der Kern findet die Sitzung damit unabhängig von
   IP-Adresse, Port und Transport. Nach einer Schlafphase sendet das Gerät
-  sofort Daten, über UDP oder HTTP(S), ohne neuen Schlüsselaustausch.
+  sofort Daten, über UDP oder TCP, ohne neuen Schlüsselaustausch.
 - **Geschützt vom Mikrocontroller bis zum Kern.** Modem, Mobilfunknetz und
   Internet transportieren nur verschlüsselte Nutzdaten. Das gilt auch für
   einfaches HTTP ohne TLS.
-- **Ein PHP-Kern als Gegenstelle.** Er verarbeitet UDP und HTTP(S). Broker und
+- **Ein PHP-Kern als Gegenstelle.** Er verarbeitet UDP und TCP (HTTP). Broker und
   DTLS-Proxy entfallen. Für HTTP(S) genügt ein einfacher Webserver ohne
   Root-Zugriff.
 - **Quelloffen und nachvollziehbar.** [Spezifikation](docs/UTX_crypto.md),
@@ -504,7 +526,7 @@ aufwändig macht.
 
 ### Von der Heimanwendung bis zum großen Sensornetz
 
-Über HTTP(S) eignet sich UTX schon für kleinste Anwendungen zu Hause. Mit UDP
+Mit TCP (HTTP) eignet sich UTX schon für kleinste Anwendungen zu Hause. Mit UDP
 auf einem eigenen Server wächst dieselbe Installation mit. Selbst 10.000
 Sensoren, die alle zwei Minuten senden, erzeugen nur rund 83 Transfers pro
 Sekunde. Auch in PHP auf üblichen Servern noch performant. Den Takt bestimmen dann vor allem das Dateisystem und die Laufzeit des Hooks.
@@ -536,6 +558,20 @@ vorgesehen. Für den normalen Betrieb sind sie nicht erforderlich.
 | Messdateien decodieren | [Binäre Messdaten](docs/Binaere_Messdaten.md) · [Dateidecoder](playground/readme.md) · [Testvektoren](docs/utd-vectors.json) |
 | Eine Gegenstelle implementieren | [UTX-Protokoll](docs/UTX_crypto.md) · [Serverprofil](docs/Serverprofil.md) · [Testvektoren](docs/utx-vectors.json) |
 | Den Betrieb absichern | [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md) |
+
+## Epilog: Vom Reiten und Gehen
+
+![Die Vorstellung formt unsere Ziele. Die Vernunft bestimmt den Weg.](assets/theway_de.jpg)
+
+> _Wo wir reiten können, reiten wir - und wo wir gehen müssen, gehen wir._\
+> _Und manchmal gehen wir, nicht weil wir müssen, sondern einfach nur, weil wir es noch können._\
+> _Denn vom Sattel aus zeigt die Welt eine andere Schönheit als zu Fuß._\
+> _Erst beides zusammen macht eine gute Reise aus._
+
+Dieses Projekt ist mit menschlicher Urteilskraft und mit KI entstanden – ganz im
+Sinne der [goldenen Mitte ('Mesotes') des Aristoteles](https://de.wikipedia.org/wiki/Mesotes): kein blindes Vertrauen, kein eitler Verzicht, sondern das rechte Werkzeug zur rechten Zeit.
+
+_**Genießt das Reiten. Genießt das Gehen. Genießt die Reise!**_
 
 ## Lizenz
 
