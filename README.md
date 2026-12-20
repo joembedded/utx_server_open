@@ -9,7 +9,7 @@ Cloud übertragen.
 [Aufträge](#aufträge-an-das-gerät) · [SCADA](#vom-messwert-zur-fernsteuerung) ·
 [Hardware & BLE](#referenzhardware-und-ble) ·
 [Paketformat](#ein-paket-in-zahlen) · [Sicherheit](#sicherheit-vom-gerät-bis-zum-kern) ·
-[Dokumentation](#dokumentation)
+[MQTT & CoAP](#warum-utx-statt-mqtt-oder-coap) · [Dokumentation](#dokumentation)
 
 ![Der IoT-Logger sendet Messwerte über den UTX-Kern an den Webhook und erhält die Uhrzeit oder einen Auftrag zurück.](assets/utx-system.svg)
 
@@ -34,12 +34,14 @@ die auch bei DTLS 1.3 zum Einsatz kommen. UTX nutzt sie für die Kommunikation
 
 Jedes Gerät hat einen individuellen Schlüssel. Authentifizierte Verschlüsselung,
 Replay-Schutz und Perfect Forward Secrecy gehören fest zum Protokoll.
+Eine zusätzliche TLS- oder DTLS-Schicht wie bei MQTT oder CoAP entfällt.
 
 - **Schlüsselaustausch mit dem Server** – zwei Pakete zu je **44 Byte**
 - **Zusatz pro verschlüsseltem Datenpaket** – **28 Byte** bei UDP und **20 Byte** bei BLE
 
 [Aufbau eines Datenpakets](#ein-paket-in-zahlen) ·
-[Schlüsselaustausch und Verschlüsselung](#sicherheit-vom-gerät-bis-zum-kern)
+[Schlüsselaustausch und Verschlüsselung](#sicherheit-vom-gerät-bis-zum-kern) ·
+[Vergleich mit MQTT und CoAP](#warum-utx-statt-mqtt-oder-coap)
 
 ## Kurze Funkkontakte, lange Batterielaufzeit
 
@@ -409,18 +411,120 @@ bezieht sich auf Spezifikation, Serverprofil und eine statische Codeprüfung
 
 ## Warum UTX statt MQTT oder CoAP?
 
-| Protokoll | Wie die Geräte kommunizieren |
-| --- | --- |
-| [MQTT](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) | Teilnehmer veröffentlichen und abonnieren Nachrichten über einen Broker. MQTT nutzt TCP und lässt sich mit zusätzlichem TLS absichern. |
-| [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html#section-9) | Geräte stellen Ressourcen direkt über UDP bereit. CoAP selbst ist unverschlüsselt, zusätzliches DTLS kann die Verbindung verschlüsseln. |
-| **UTX** | Der Logger meldet sich kurz und spiegelt neue Dateibereiche zum Server. Die Verschlüsselung steckt direkt im UTX-Paket. |
+MQTT und CoAP legen fest, wie Geräte Nachrichten austauschen. Eine
+Verschlüsselung gehört bei beiden nicht dazu. Ohne zusätzliche Schicht laufen
+die Nutzdaten im Klartext über das Netz. Erst TLS oder DTLS sichert sie ab,
+und genau diese Schicht verursacht auf kleinen Geräten den größten Aufwand.
 
-Für Sensoren mit knappem Energiebudget kann der Overhead des TCP-Verbindungsaufbau
-bei MQTT unverhältnismäßig ins Gewicht fallen. Bei CoAP sind die Funktionen oft begrenzt und die Einrichtung von DTLS kann oft aufwändig sein. Bei UTX verarbeitet ein einziger kompakter PHP-Kern sowohl UDP als auch
-HTTP(S). Ein zusätzlicher Broker oder DTLS-Proxy entfällt.
+**Bei UTX ist die Verschlüsselung fester Teil jedes Pakets.**
 
-**MQTT im Backbone.** Wenn Du bereits einen MQTT-Broker nutzt, kann der
-User-Teil die geprüften Messwerte an ihn weitergeben, die Stärke von MQTT liegt im Backbone, wenn also die Daten bereits in der Cloud sind.
+| | [MQTT](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html) | [CoAP](https://www.rfc-editor.org/rfc/rfc7252.html#section-9) | **UTX** |
+| --- | --- | --- | --- |
+| **Prinzip** | Veröffentlichen und Abonnieren über einen Broker | Anfragen und Antworten ähnlich wie bei HTTP | Der Logger spiegelt neue Dateibereiche zum Server |
+| **Transport** | TCP | UDP | UDP, HTTP(S) und BLE |
+| **Nutzdaten im Protokoll** | Klartext | Klartext | verschlüsselt und gegen Manipulation geschützt |
+| **Absicherung** | TLS als zusätzliche Schicht | DTLS als zusätzliche Schicht | im Paketformat festgelegt |
+| **Neue Sitzung** | TCP-Aufbau und TLS-Handshake, etwa 1 kB bis 6 kB | DTLS-Handshake, bei DTLS 1.2 bis zu drei Durchgänge | ein Durchgang mit zwei Paketen zu je 44 Byte |
+| **Gegenstelle** | Broker | CoAP-Server, oft mit DTLS-Proxy | ein PHP-Kern |
+
+### MQTT – stark im Backbone, zu schwer für den Sensor
+
+MQTT setzt eine TCP-Verbindung zum Broker voraus. Ein schlafender Sensor baut
+für jede Meldung zuerst die TCP-Verbindung auf, handelt dann TLS aus und
+meldet sich beim Broker an. Erst danach überträgt er seine Messwerte.
+
+Allein der TLS-Handshake belegt in der Praxis etwa **1 kB** mit Session
+Resumption und bis zu **6 kB** mit vollständiger Zertifikatskette. Bei wenigen
+Byte Nutzdaten pro Kontakt entfällt damit fast die gesamte Funkzeit auf den
+Verbindungsaufbau. Die Verbindung dauerhaft offen zu halten ist für ein
+schlafendes Funkmodem keine Alternative.
+
+**MQTT im Backbone.** Seine Stärke zeigt MQTT, sobald die Daten in der Cloud
+sind. Wenn Du bereits einen MQTT-Broker nutzt, kann der User-Teil die geprüften
+Messwerte an ihn weitergeben.
+
+### CoAP – schlank, aber ohne eigene Verschlüsselung
+
+CoAP steht für *Constrained Application Protocol* und wurde für Geräte mit
+knappen Ressourcen entworfen. Kurze Anfragen und Antworten direkt über UDP
+passen gut zu IoT-Sensoren. Zwei Aufgaben bleiben aber offen.
+
+**Die Anwendungslogik.** Abläufe wie das Nachfordern historischer Daten oder
+ein Firmware-Update musst Du selbst entwerfen und umsetzen.
+
+**Die Verschlüsselung.** CoAP sieht dafür DTLS vor. Auf Mikrocontrollern ist
+das mit erheblichem Aufwand verbunden.
+
+- **DTLS 1.3 ist kaum verfügbar.** Der Standard
+  ([RFC 9147](https://www.rfc-editor.org/rfc/rfc9147.html)) besteht seit
+  April 2022. Mbed TLS, die TLS-Bibliothek von Zephyr und vielen anderen
+  Embedded-Plattformen, unterstützt bisher nur DTLS 1.2. Auch unter Zephyr
+  gelingt DTLS 1.3 nur mit der zusätzlich eingebundenen Bibliothek wolfSSL
+  (Stand Dezember 2026).
+- **DTLS 1.2 ist ein Auslaufmodell.** Es beruht auf TLS 1.2. NIST hat im
+  November 2026 [angekündigt](https://csrc.nist.gov/News/2026/nist-will-revise-tls-guidelines),
+  TLS 1.2 in der nächsten Fassung der SP 800-52 nur noch als Option zu führen.
+- **Die Einrichtung ist verworren.** Protokollversion, Cipher-Suites,
+  Zertifikate oder PSK-Identitäten müssen auf Gerät, Server und oft einem
+  vorgeschalteten DTLS-Proxy zusammenpassen. Damit die Sitzung den
+  Adresswechsel nach einer Schlafphase übersteht, kommen Connection IDs hinzu.
+- Mit [OSCORE](https://www.rfc-editor.org/rfc/rfc8613.html) gibt es zwar für CoAP auch 
+  eine Verschlüsselung auf Anwendungsebene. Sie ist ebenfalls eine Erweiterung
+  mit eigenem Schlüsselaustausch, die Gerät und Server zusätzlich unterstützen
+  müssen.
+
+### UTX – Verschlüsselung im Paket statt als Zusatzschicht
+
+UTX verwendet mit X25519, HKDF-SHA-256 und AES-128-GCM dieselben Bausteine wie
+TLS 1.3 und DTLS 1.3. Es verzichtet aber auf alles, was deren Einrichtung
+aufwändig macht.
+
+- **Nichts auszuhandeln.** Verfahren und Version stehen fest. Es gibt keine
+  Cipher-Suites, keine Zertifikate und keine Zertifikatsketten. Jedes Gerät
+  hat genau einen individuellen Schlüssel.
+- **88 Byte für eine neue Sitzung.** Der Schlüsselaustausch besteht aus zwei
+  Paketen zu je 44 Byte und bietet Perfect Forward Secrecy.
+- **Die Sitzung übersteht Schlaf und Transportwechsel.** Jedes Paket an den
+  Server trägt die Geräte-ID. Der Kern findet die Sitzung damit unabhängig von
+  IP-Adresse, Port und Transport. Nach einer Schlafphase sendet das Gerät
+  sofort Daten, über UDP oder HTTP(S), ohne neuen Schlüsselaustausch.
+- **Geschützt vom Mikrocontroller bis zum Kern.** Modem, Mobilfunknetz und
+  Internet transportieren nur verschlüsselte Nutzdaten. Das gilt auch für
+  einfaches HTTP ohne TLS.
+- **Ein PHP-Kern als Gegenstelle.** Er verarbeitet UDP und HTTP(S). Broker und
+  DTLS-Proxy entfallen. Für HTTP(S) genügt ein einfacher Webserver ohne
+  Root-Zugriff.
+- **Quelloffen und nachvollziehbar.** [Spezifikation](docs/UTX_crypto.md),
+  Server und [Testvektoren](docs/utx-vectors.json) liegen offen.
+
+> [!NOTE]
+> Der Preis dieser Einfachheit: UTX ist kein Standard eines Normungsgremiums,
+> und das Verfahren lässt sich nicht aushandeln. Eigenschaften und Grenzen
+> beschreibt die [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md).
+
+### Von der Heimanwendung bis zum großen Sensornetz
+
+Über HTTP(S) eignet sich UTX schon für kleinste Anwendungen zu Hause. Mit UDP
+auf einem eigenen Server wächst dieselbe Installation mit. Selbst 10.000
+Sensoren, die alle zwei Minuten senden, erzeugen nur rund 83 Transfers pro
+Sekunde. Auch in PHP auf üblichen Servern noch performant. Den Takt bestimmen dann vor allem das Dateisystem und die Laufzeit des Hooks.
+
+**Ausblick.** Für sehr große Installationen sind folgende Ausbaustufen
+vorgesehen. Für den normalen Betrieb sind sie nicht erforderlich.
+
+- **Kern in Go.** Der PHP-Kern ist so aufgebaut, dass er sich leicht in eine
+  kompilierte Sprache wie Go übertragen lässt. Ein dauerhaft laufender Dienst
+  kann Pakete parallel verarbeiten und ist nocheinmal wesentlich performanter als PHP!
+- **Geschützter Schlüsselspeicher.** Die Geräteschlüssel auf dem Server lassen
+  sich in einen abgeschotteten Bereich auslagern, etwa ein HSM. Für kleine
+  Server ist das meist zu aufwändig.
+- **Überlastschutz im Kern.** Der PHP-Kern stimmt parallele Zugriffe über
+  Dateisperren (`flock`) ab. Ein dauerhaft laufender Dienst kann Pakete anhand
+  der Geräte-ID im Paketkopf früh sperren und zeitgesteuert wieder freigeben.
+  So lassen sich Überlastangriffe (DoS) mit wenig Aufwand abfangen.
+- **Werkzeuge.** Geplant sind eine regelmäßige Bereinigung der Paketlogs auch
+  bei inaktiven Geräten, Beispiele für den Datenbankexport und weitere
+  Werkzeuge im Playground.
 
 ## Dokumentation
 
@@ -433,12 +537,7 @@ User-Teil die geprüften Messwerte an ihn weitergeben, die Stärke von MQTT lieg
 | Eine Gegenstelle implementieren | [UTX-Protokoll](docs/UTX_crypto.md) · [Serverprofil](docs/Serverprofil.md) · [Testvektoren](docs/utx-vectors.json) |
 | Den Betrieb absichern | [Sicherheitsarchitektur](docs/Sicherheitsarchitektur.md) |
 
-**Ausblick.** Für größere Sensornetze sind eine regelmäßige Bereinigung der
-Paketlogs auch bei inaktiven Geräten, Beispiele für den Datenbankexport und
-weitere Werkzeuge im Playground geplant.
-
 ## Lizenz
 
 Server und Dokumentation stehen unter der [MIT-Lizenz](LICENSE).
 
-Die Abbildung der JPIoT-Platine basiert auf dem 3D-Modell von Jo (© 2025, MIT).
