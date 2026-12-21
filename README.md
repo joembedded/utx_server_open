@@ -564,7 +564,7 @@ vorgesehen. Für den normalen Betrieb sind sie nicht erforderlich.
 ![Die Vorstellung formt unsere Ziele. Die Vernunft bestimmt den Weg.](assets/theway_de.jpg)
 
 > _Wo wir reiten können, reiten wir - und wo wir gehen müssen, gehen wir._\
-> _Und manchmal gehen wir, nicht weil wir müssen, sondern einfach nur, weil wir es noch können._\
+> _Und manchmal steigen wir bewusst ab, obwohl wir auch weiterreiten könnten._\
 > _Denn vom Sattel aus zeigt die Welt eine andere Schönheit als zu Fuß._\
 > _Erst beides zusammen macht eine gute Reise aus._
 
